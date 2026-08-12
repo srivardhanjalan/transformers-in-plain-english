@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The math of attention — animated</title>
+<style>
+  :root{
+    --bg:#0f1220; --bg2:#161a2e; --card:#1b2039; --card2:#232a4a; --card3:#2a3357;
+    --ink:#eef1fb; --muted:#a6adcb; --line:#2c3457;
+    --q:#7c9cff; --k:#4fd6a8; --v:#ffb86b; --win:#59d99d; --bad:#ff7a8a;
+    --shadow:0 10px 40px rgba(0,0,0,.35); --r:16px;
+  }
+  html[data-theme="light"]{
+    --bg:#f6f7fc; --bg2:#eef1fa; --card:#ffffff; --card2:#f3f5fd; --card3:#e9edfb;
+    --ink:#171a2b; --muted:#5a627e; --line:#e2e6f3;
+    --q:#3b5bdb; --k:#0ca678; --v:#e8850c; --win:#0ca678; --bad:#e03131;
+    --shadow:0 10px 40px rgba(30,40,90,.10);
+  }
+  @media (prefers-color-scheme: light){:root:not([data-theme]){
+    --bg:#f6f7fc; --bg2:#eef1fa; --card:#ffffff; --card2:#f3f5fd; --card3:#e9edfb;
+    --ink:#171a2b; --muted:#5a627e; --line:#e2e6f3;
+    --q:#3b5bdb; --k:#0ca678; --v:#e8850c; --win:#0ca678; --bad:#e03131;
+    --shadow:0 10px 40px rgba(30,40,90,.10);
+  }}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 85% -10%,var(--bg2),var(--bg)) fixed;color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:40px 20px 90px}
+  .kick{color:var(--k);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+  h1{font-size:clamp(24px,4.4vw,34px);line-height:1.12;margin:.3em 0 .3em;letter-spacing:-.02em}
+  .lede{color:var(--muted);font-size:16.5px;max-width:60ch}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .themeToggle{position:fixed;top:14px;right:14px;z-index:10}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--q);transform:translateY(-1px)}
+  .btn.primary{background:var(--q);color:#fff;border-color:var(--q)}
+  .controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
+  .rail{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+  .rail .d{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);cursor:pointer;white-space:nowrap;transition:.15s}
+  .rail .d.on{background:var(--q);color:#fff;border-color:var(--q)}
+  .rail .d.done{border-color:var(--k);color:var(--k)}
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px;box-shadow:var(--shadow);margin-top:6px}
+  .qbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .qbox .lab{font-size:12.5px;color:var(--muted)}
+  .chip{padding:5px 11px;border-radius:8px;background:var(--card3);border:1px solid var(--line);font-weight:700;font-size:15px}
+  .chip.cur{background:color-mix(in srgb,var(--q) 24%,transparent);border-color:var(--q);color:var(--q)}
+  .vec{font-weight:600}
+  .vec.q{color:var(--q)} .vec.k{color:var(--k)} .vec.v{color:var(--v)}
+  table.att{width:100%;border-collapse:collapse;font-size:14px}
+  table.att th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 8px;text-align:left;font-weight:600}
+  table.att th.qk{color:var(--q)} table.att th.kk{color:var(--k)} table.att th.vk{color:var(--v)}
+  table.att td{padding:8px 8px;border-top:1px solid var(--line);vertical-align:middle}
+  tr.row{transition:.3s}
+  tr.win td{background:color-mix(in srgb,var(--win) 12%,transparent)}
+  .word{font-weight:700}
+  .arith{font-size:12px;color:var(--muted);opacity:0;transition:.4s}
+  .arith.show{opacity:1}
+  .score{font-weight:700;opacity:0;transition:.4s}
+  .score.show{opacity:1}
+  .wt{display:flex;align-items:center;gap:7px;opacity:0;transition:.4s}
+  .wt.show{opacity:1}
+  .track{flex:1;min-width:46px;height:13px;background:var(--card3);border-radius:7px;overflow:hidden}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,var(--q),var(--k));transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .pct{width:34px;text-align:right;color:var(--muted);font-size:12.5px}
+  .valcell{transition:.4s}
+  .out{margin-top:16px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;opacity:0;transform:translateY(6px);transition:.45s}
+  .out.show{opacity:1;transform:none}
+  .out .big{font-size:18px;font-weight:800}
+  .cap{margin-top:14px;min-height:3em;font-size:15px}
+  .cap b{color:var(--q)}
+  .note{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .legend b.q{color:var(--q)} .legend b.k{color:var(--k)} .legend b.v{color:var(--v)}
+</style>
+</head>
+<body>
+<button class="btn themeToggle" id="themeBtn">◐ Theme</button>
+<div class="wrap">
+  <div class="kick">One word updates its meaning</div>
+  <h1>The math of attention, animated</h1>
+  <p class="lede">The word <b>"it"</b> figures out what it refers to. Watch the actual numbers: its <span style="color:var(--q)">query</span> is scored against every word's <span style="color:var(--k)">key</span>, the scores become weights, and the <span style="color:var(--v)">values</span> get blended. Press <b>Play</b>, or step through.</p>
+  <p class="legend"><span><b class="q">Query (Q)</b> = what "it" is looking for</span><span><b class="k">Key (K)</b> = how each word is found</span><span><b class="v">Value (V)</b> = what each word contributes</span></p>
+
+  <div class="controls">
+    <button class="btn primary" id="play">▶ Play</button>
+    <button class="btn" id="step">Step ▶</button>
+    <button class="btn" id="back">◀ Back</button>
+    <button class="btn" id="reset">↺ Restart</button>
+  </div>
+  <div class="rail" id="rail"></div>
+
+  <div class="stage">
+    <div class="qbox">
+      <span class="lab">Current word:</span>
+      <span class="chip cur">it</span>
+      <span class="lab">forms a query &nbsp;→</span>
+      <span class="vec q mono" id="qvec">Q = [0.9, 0.8, 0.1]</span>
+    </div>
+    <div style="overflow-x:auto">
+    <table class="att" id="tbl">
+      <thead><tr>
+        <th>word</th>
+        <th class="kk">Key (K)</th>
+        <th class="qk">score = Q · K</th>
+        <th>weight</th>
+        <th class="vk">Value (V)</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+    <div class="out" id="out"></div>
+    <p class="cap" id="cap"></p>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  document.getElementById('themeBtn').onclick=function(){var c=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');root.setAttribute('data-theme',c==='dark'?'light':'dark');};
+
+  var Q=[0.9,0.8,0.1];
+  var WORDS=[
+    {w:"the",    K:[0.1,0.0,0.2], V:[0.1,0.1,0.0]},
+    {w:"tired",  K:[0.2,0.1,0.9], V:[0.2,0.1,0.8]},
+    {w:"animal", K:[0.9,0.9,0.1], V:[0.9,0.8,0.1]},
+    {w:"it",     K:[0.3,0.2,0.1], V:[0.3,0.3,0.2]}
+  ];
+  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  var scores=WORDS.map(function(x){return dot(Q,x.K);});
+  var ex=scores.map(function(s){return Math.exp(s);});
+  var sum=ex.reduce(function(a,b){return a+b;},0);
+  var weights=ex.map(function(e){return e/sum;});
+  var winIdx=weights.indexOf(Math.max.apply(null,weights));
+  // output = weighted sum of values
+  var out=[0,0,0];
+  WORDS.forEach(function(x,i){for(var d=0;d<3;d++)out[d]+=weights[i]*x.V[d];});
+  function fmt(v){return '['+v.map(function(x){return x.toFixed(2);}).join(', ')+']';}
+
+  var rowsEl=document.getElementById('rows');
+  WORDS.forEach(function(x,i){
+    var tr=document.createElement('tr'); tr.className='row'; tr.dataset.i=i;
+    tr.innerHTML=
+      '<td class="word">'+x.w+'</td>'+
+      '<td class="vec k mono">'+fmt(x.K)+'</td>'+
+      '<td><span class="arith mono" id="ar'+i+'"></span> <span class="score mono" id="sc'+i+'"></span></td>'+
+      '<td><div class="wt" id="wt'+i+'"><div class="track"><div class="fill" id="fl'+i+'"></div></div><span class="pct" id="pc'+i+'"></span></div></td>'+
+      '<td class="valcell vec v mono" id="vc'+i+'">'+fmt(x.V)+'</td>';
+    rowsEl.appendChild(tr);
+  });
+
+  var LABELS=["Setup","Score (Q·K)","Weights","Blend values","Result"];
+  var CAPS=[
+    'Every word has three vectors. <b>"it"</b> holds up its <b>query</b> — a list of numbers describing what it\'s looking for. Each other word shows its <b>key</b> (how it\'s found) and its <b>value</b> (what it would contribute). Let\'s compute what "it" ends up meaning.',
+    '<b>Score each word: Q · K.</b> Multiply the query and each key number-by-number, then add. Big score = the query and that key point the same way. Notice <b>"animal"</b> scores highest — its key lines up with what "it" wants.',
+    '<b>Turn scores into weights.</b> Raw scores aren\'t shares yet, so we run them through <i>softmax</i>: exaggerate the gaps, then scale so they add to 100%. Now we know how much attention "it" pays to each word — most to <b>"animal"</b>.',
+    '<b>Blend the values.</b> Take each word\'s <b>value</b>, scale it by that word\'s weight, and add them all up. The winners contribute a lot, the rest barely anything.',
+    '<b>Result.</b> "it"\'s new meaning is that blended vector — and it\'s pulled right toward <b>"animal"</b>\'s value. The model now understands "it" = the animal. That\'s one attention step, in full.'
+  ];
+  var LAST=4, stage=-1, playing=false, timer=null;
+  var rail=document.getElementById('rail');
+  rail.innerHTML=LABELS.map(function(l,i){return '<span class="d" data-i="'+i+'">'+(i+1)+'. '+l+'</span>';}).join('');
+  rail.querySelectorAll('.d').forEach(function(d){d.onclick=function(){stop();render(+d.dataset.i);};});
+
+  function render(n){
+    stage=n;
+    rail.querySelectorAll('.d').forEach(function(d,i){d.classList.toggle('on',i===n);d.classList.toggle('done',i<n);});
+    WORDS.forEach(function(x,i){
+      var ar=document.getElementById('ar'+i), sc=document.getElementById('sc'+i),
+          wt=document.getElementById('wt'+i), fl=document.getElementById('fl'+i), pc=document.getElementById('pc'+i),
+          vc=document.getElementById('vc'+i), tr=rowsEl.children[i];
+      // score
+      if(n>=1){ar.classList.add('show');sc.classList.add('show');
+        ar.innerHTML='('+Q[0]+'·'+x.K[0].toFixed(1)+' + '+Q[1]+'·'+x.K[1].toFixed(1)+' + '+Q[2]+'·'+x.K[2].toFixed(1)+') =';
+        sc.textContent=scores[i].toFixed(2);
+      } else {ar.classList.remove('show');sc.classList.remove('show');}
+      // weights
+      if(n>=2){wt.classList.add('show');fl.style.width=(weights[i]*100).toFixed(0)+'%';pc.textContent=(weights[i]*100).toFixed(0)+'%';}
+      else{wt.classList.remove('show');fl.style.width='0%';pc.textContent='';}
+      // winner highlight
+      tr.classList.toggle('win', n>=2 && i===winIdx);
+      // value emphasis during blend
+      if(n>=3){vc.style.opacity=(0.35+weights[i]*1.3).toFixed(2);vc.style.fontWeight=(i===winIdx?'800':'600');}
+      else{vc.style.opacity='1';vc.style.fontWeight='600';}
+    });
+    var outEl=document.getElementById('out');
+    if(n>=3){outEl.classList.add('show');
+      outEl.innerHTML='<div style="font-size:12.5px;color:var(--muted)">Output = Σ (weight × value) — "it"\'s new meaning:</div>'+
+        '<div class="big mono" style="color:var(--v);margin-top:4px">'+fmt(out)+'</div>'+
+        (n>=4?'<div style="font-size:13px;margin-top:8px;color:var(--muted)">Compare to <b class="mono" style="color:var(--v)">animal\'s value '+fmt(WORDS[2].V)+'</b> — the output leans right toward it. <b style="color:var(--win)">"it" now means the animal.</b></div>':'');
+    } else {outEl.classList.remove('show');outEl.innerHTML='';}
+    document.getElementById('cap').innerHTML=CAPS[n];
+    document.getElementById('note').innerHTML = n>=1
+      ? 'Note: real models use vectors of thousands of numbers (not 3), and divide each score by a constant before softmax to keep things stable. The mechanism — dot product → softmax → weighted sum of values — is exactly this.'
+      : 'These are tiny 3-number vectors so the math is visible. Real ones have thousands of numbers, but the steps are identical.';
+  }
+  function stop(){playing=false;if(timer){clearTimeout(timer);timer=null;}document.getElementById('play').innerHTML='▶ Play';}
+  function tick(){if(timer){clearTimeout(timer);timer=null;}if(!playing)return;if(stage>=LAST){stop();return;}timer=setTimeout(function(){render(stage+1);tick();},1900);}
+  document.getElementById('play').onclick=function(){if(playing){stop();return;}if(stage>=LAST)render(0);playing=true;this.innerHTML='❚❚ Pause';tick();};
+  document.getElementById('step').onclick=function(){stop();render(Math.min(stage+1,LAST));};
+  document.getElementById('back').onclick=function(){stop();render(Math.max(stage-1,0));};
+  document.getElementById('reset').onclick=function(){stop();render(0);};
+  render(0);
+})();
+</script>
+</body>
+</html>
