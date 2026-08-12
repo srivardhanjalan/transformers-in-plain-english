@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformers, from the ground up — an interactive course</title>
+<style>
+  :root{
+    /* creme brand canvas (default) */
+    --bg:#ede0d3; --bg2:#e6d5c8; --card:#faf4ec; --card2:#f2e8db; --card3:#e6d5c8;
+    --ink:#0c2f38; --muted:#4c666e; --line:#d9c7b5;
+    --accent:#0779a4; --accent2:#178a3f; --warm:#a3620d; --pink:#d63d75; --violet:#0b4c59;
+    --good:#12a35c; --bad:#d9403f;
+    --brandteal:#057c92; --brandpink:#ea4e84; --brandgold:#f3b94b; --deep:#0b4c59;
+    --shadow:0 14px 34px rgba(12,47,56,.13); --r:20px;
+  }
+  html[data-theme="light"]{
+    --bg:#ede0d3; --bg2:#e6d5c8; --card:#faf4ec; --card2:#f2e8db; --card3:#e6d5c8;
+    --ink:#0c2f38; --muted:#4c666e; --line:#d9c7b5;
+    --accent:#0779a4; --accent2:#178a3f; --warm:#a3620d; --pink:#d63d75; --violet:#0b4c59;
+    --good:#12a35c; --bad:#d9403f;
+    --brandteal:#057c92; --brandpink:#ea4e84; --brandgold:#f3b94b; --deep:#0b4c59;
+    --shadow:0 14px 34px rgba(12,47,56,.13);
+  }
+  html[data-theme="dark"]{
+    /* deep-teal night (from the brand's dark-slide gradient world) */
+    --bg:#07242e; --bg2:#0a3a47; --card:#0d3843; --card2:#123f4b; --card3:#1a4d5a;
+    --ink:#f1e6d8; --muted:#9fbcc2; --line:#1e4954;
+    --accent:#2b9cbf; --accent2:#1f9d51; --warm:#c07f1d; --pink:#de5688; --violet:#7fd0e0;
+    --good:#22b368; --bad:#e0605e;
+    --brandteal:#0a8fa6; --brandpink:#ea4e84; --brandgold:#f3b94b; --deep:#0b4c59;
+    --shadow:0 14px 38px rgba(0,0,0,.45);
+  }
+  @media (prefers-color-scheme: dark){:root:not([data-theme]){
+    --bg:#07242e; --bg2:#0a3a47; --card:#0d3843; --card2:#123f4b; --card3:#1a4d5a;
+    --ink:#f1e6d8; --muted:#9fbcc2; --line:#1e4954;
+    --accent:#2b9cbf; --accent2:#1f9d51; --warm:#c07f1d; --pink:#de5688; --violet:#7fd0e0;
+    --good:#22b368; --bad:#e0605e;
+    --brandteal:#0a8fa6; --brandpink:#ea4e84; --brandgold:#f3b94b; --deep:#0b4c59;
+    --shadow:0 14px 38px rgba(0,0,0,.45);
+  }}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 108% -6%, color-mix(in srgb,var(--brandteal) 10%,transparent), transparent 60%),
+      radial-gradient(700px 460px at -8% 30%, color-mix(in srgb,var(--brandpink) 8%,transparent), transparent 55%),
+      radial-gradient(760px 500px at 70% 108%, color-mix(in srgb,var(--brandgold) 9%,transparent), transparent 55%),
+      var(--bg);
+    background-attachment:fixed;
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .prog{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--brandteal),var(--brandpink));z-index:100}
+  .themeToggle{position:fixed;top:12px;right:14px;z-index:101}
+  /* layout */
+  .shell{display:grid;grid-template-columns:264px 1fr;max-width:1180px;margin:0 auto;gap:0}
+  nav.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 16px 40px;border-right:1px solid var(--line)}
+  nav.side .brand{font-weight:800;font-size:15px;letter-spacing:-.01em;margin-bottom:2px}
+  nav.side .brand span{color:var(--pink)}
+  nav.side .sub{font-size:12px;color:var(--accent);margin-bottom:16px;font-weight:600;letter-spacing:.02em}
+  nav.side a{display:block;font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px;transition:.12s;border-left:3px solid transparent}
+  nav.side a:hover{color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent)}
+  nav.side a.on{color:var(--ink);background:var(--card);border-left-color:var(--pink);box-shadow:0 2px 8px rgba(12,47,56,.06)}
+  nav.side .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--pink);margin:18px 0 6px;padding-left:10px;font-weight:800}
+  main{padding:0 30px 120px;min-width:0}
+  @media(max-width:900px){
+    .shell{grid-template-columns:1fr}
+    nav.side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:16px}
+    nav.side .toclist{display:flex;flex-wrap:wrap;gap:4px}
+    nav.side a{border-left:none;font-size:12px;padding:4px 8px}
+    nav.side a.on{border-left:none}
+    nav.side .grp{width:100%;margin:8px 0 2px}
+    main{padding:0 18px 90px}
+  }
+  header.hero{padding:52px 0 8px}
+  .kick{color:var(--accent);font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:12px}
+  h1{font-size:clamp(28px,4.6vw,42px);line-height:1.08;margin:.3em 0 .1em;letter-spacing:-.02em}
+  .swash{display:block;width:min(300px,60%);height:auto;margin:2px 0 10px}
+  .lede{color:var(--muted);font-size:18px;max-width:64ch}
+  section{scroll-margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:30px 30px;margin:24px 0;box-shadow:var(--shadow)}
+  @media(max-width:900px){section{padding:22px 18px}}
+  .mnum{display:inline-flex;align-items:center;gap:9px;color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.03em;margin-bottom:4px}
+  .mnum .n{background:var(--accent);color:#fff;min-width:26px;height:26px;padding:0 7px;border-radius:8px;display:grid;place-items:center;font-size:13px}
+  h2{font-size:25px;margin:.08em 0 .5em;letter-spacing:-.01em;line-height:1.15}
+  h3{font-size:16.5px;margin:22px 0 4px}
+  p{margin:.6em 0}
+  .muted{color:var(--muted)}
+  b,strong{color:var(--ink)}
+  .analogy{border-left:3px solid var(--accent2);background:var(--card2);padding:12px 16px;border-radius:0 12px 12px 0;margin:16px 0;font-size:15px}
+  .analogy b{color:var(--accent2)}
+  .key{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 15%,transparent),transparent);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
+  .key .lab{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+  .ex{background:var(--card2);border:1px dashed var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:15px}
+  .ex .lab{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--warm);margin-bottom:2px}
+  .try{font-size:12px;color:var(--pink);font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:2px 0 8px}
+  .stage{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:22px 20px 20px;margin:22px 0 14px;box-shadow:0 4px 14px rgba(12,47,56,.05)}
+  .stage::before{content:"";position:absolute;top:-11px;left:50%;width:104px;height:22px;
+    transform:translateX(-50%) rotate(-2.2deg);border-radius:2px;
+    background:color-mix(in srgb,var(--brandteal) 26%,var(--card2));
+    border:1px solid color-mix(in srgb,var(--brandteal) 34%,transparent);opacity:.85;pointer-events:none}
+  section:nth-of-type(even) .stage::before{background:color-mix(in srgb,var(--brandpink) 24%,var(--card2));
+    border-color:color-mix(in srgb,var(--brandpink) 32%,transparent);transform:translateX(-50%) rotate(1.8deg)}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .btn.on,.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:8px 0}
+  code{background:var(--card3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13.5px}
+  pre{background:var(--card3);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.5}
+  .callout-note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+  /* tokens */
+  .sentence{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .tok{padding:7px 12px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:600;transition:.18s}
+  .tok.click{cursor:pointer} .tok.click:hover{border-color:var(--accent)}
+  .tok.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .vec{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:10px}
+  .vec .bar{width:14px;border-radius:4px 4px 2px 2px;background:linear-gradient(var(--accent),var(--accent2));transition:height .5s}
+  .strip{display:flex;gap:3px} .strip .c{width:18px;height:18px;border-radius:5px;border:1px solid var(--line)}
+  .nums{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .cstrip{display:flex;gap:2px;justify-content:center;margin:5px 0} .cstrip .c{width:11px;height:14px;border-radius:3px;border:1px solid var(--line)}
+  /* map */
+  .map{position:relative;height:280px;border:1px dashed var(--line);border-radius:12px;margin-top:8px;overflow:hidden}
+  .dot{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);padding:3px 8px;border-radius:999px;white-space:nowrap;transition:.2s}
+  .dot.a{border-color:var(--accent);color:var(--accent)} .dot.b{border-color:var(--warm);color:var(--warm)} .dot.c{border-color:var(--pink);color:var(--pink)}
+  .maplabel{position:absolute;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  /* qkv table */
+  table.qkv{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  table.qkv th,table.qkv td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+  table.qkv th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+  table.qkv td.word{font-weight:700;text-align:left}
+  .wbar{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s}
+  .wtrack{background:var(--card3);border-radius:6px;overflow:hidden;height:10px;min-width:60px}
+  /* flow */
+  .flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .node{padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;text-align:center}
+  .node.big{background:linear-gradient(135deg,var(--card2),var(--card));border-color:var(--accent)}
+  .arrow{color:var(--muted);font-size:20px}
+  /* stack */
+  .stack{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .layer{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);transition:.25s}
+  .layer.on{border-color:var(--accent2);background:var(--card2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 30%,transparent)}
+  .layer .tag{font-size:12px;color:var(--muted);width:60px}
+  .chipp{font-size:12.5px;padding:5px 10px;border-radius:8px;background:var(--card2);border:1px solid var(--line)}
+  .chipp.att{color:var(--accent)} .chipp.ffn{color:var(--warm)}
+  /* one token change grid */
+  .base{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+  .word{padding:7px 12px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:600;cursor:pointer;transition:.15s}
+  .word:hover{border-color:var(--accent)}
+  .word.changed{background:var(--warm);color:#fff6e8;border-color:var(--warm)}
+  .cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+  .col{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 6px 11px;text-align:center;transition:.2s}
+  .col.diff{border-color:var(--warm);box-shadow:0 0 0 2px color-mix(in srgb,var(--warm) 30%,transparent)}
+  .col.same{border-color:var(--accent2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 22%,transparent)}
+  .pos{font-size:10px;color:var(--muted);text-transform:uppercase}
+  .wlab{font-weight:700;font-size:13px;margin:3px 0 2px}
+  .wlab.a{color:var(--accent)} .wlab.b{color:var(--pink)}
+  .mini{display:flex;gap:2px;align-items:flex-end;height:34px;justify-content:center;margin:3px 0}
+  .mini .b{width:5px;border-radius:2px;transition:height .45s}
+  .mini.a .b{background:var(--accent)} .mini.b .b{background:var(--pink)}
+  .badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-top:5px}
+  .badge.same{background:color-mix(in srgb,var(--accent2) 25%,transparent);color:var(--accent2)}
+  .badge.diff{background:color-mix(in srgb,var(--warm) 25%,transparent);color:var(--warm)}
+  /* n2 grid */
+  .n2wrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+  .n2grid{display:grid;gap:3px}
+  .cell{width:20px;height:20px;border-radius:4px;background:var(--card3);transition:.2s}
+  .cell.fill{background:var(--accent)}
+  .cell.newrow{background:var(--accent2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 40%,transparent)}
+  .cell.masked{background:transparent;border:1px dashed color-mix(in srgb,var(--muted) 30%,transparent)}
+  .n2stats{font-size:14px;min-width:210px}
+  .n2stats .big{font-size:26px;font-weight:800;color:var(--accent)}
+  /* moe */
+  .experts{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:6px}
+  @media(max-width:560px){.experts{grid-template-columns:repeat(2,1fr)}.cgrid{gap:4px}.mini .b{width:4px}}
+  .expert{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 6px;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);transition:.25s}
+  .expert .brain{font-size:20px;display:block;margin-bottom:3px;filter:grayscale(1) opacity(.5)}
+  .expert.active{color:var(--ink);border-color:var(--accent2);background:var(--card2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 35%,transparent);transform:translateY(-3px)}
+  .expert.active .brain{filter:none}
+  .meter{margin-top:8px}
+  .meter .lab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:5px}
+  .track{height:15px;border-radius:9px;background:var(--card3);border:1px solid var(--line);overflow:hidden}
+  .fill{height:100%;border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .fill.dense{background:linear-gradient(90deg,var(--bad),var(--warm))}
+  .fill.moe{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  table.cmp{width:100%;border-collapse:collapse;margin-top:10px;font-size:14.5px}
+  table.cmp th,table.cmp td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+  table.cmp th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  table.cmp td b{color:var(--accent2)}
+  .gaps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  @media(max-width:640px){.gaps{grid-template-columns:1fr}}
+  .gap{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .gap h4{margin:0 0 4px;font-size:15px;color:var(--accent)}
+  .gap p{margin:.3em 0;font-size:14px;color:var(--muted)}
+  .recap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  @media(max-width:560px){.recap{grid-template-columns:1fr}}
+  .recap div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14px}
+  .recap b{color:var(--accent)}
+  .foot{color:var(--muted);font-size:13px;text-align:center;margin-top:26px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}
+  .legend .k{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:4px;display:inline-block}
+  /* generation loop */
+  .genseq{font-size:17px;line-height:1.9;margin:12px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:1.9em}
+  .genseq .gp{color:var(--muted)} .genseq .gg{color:var(--accent2);font-weight:700}
+  .genseq .cur{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:5px;padding:1px 4px}
+  .genbars{display:flex;flex-direction:column;gap:5px}
+  .genrow{display:flex;align-items:center;gap:8px;font-size:13px}
+  .genrow .w{width:84px;text-align:right;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .genrow .tk{background:var(--card3);border-radius:6px;overflow:hidden;height:16px;flex:1}
+  .genrow .fl{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+  .genrow .pct{width:40px;color:var(--muted);text-align:right}
+  input[type=range]{accent-color:var(--accent);cursor:pointer}
+  /* animated pipeline */
+  .animrail{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+  .animrail .d{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:.15s;white-space:nowrap}
+  .animrail .d.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .animrail .d.done{border-color:var(--accent2);color:var(--accent2)}
+  .animstage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 16px;margin:12px 0;min-height:190px;overflow:hidden}
+  .animlayer{position:absolute;top:10px;right:12px;z-index:3;font-size:12px;font-weight:600;color:var(--accent2);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:3px 9px;opacity:0;transition:.3s}
+  .animlayer.show{opacity:1}
+  .animrow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;position:relative;z-index:2;padding-top:44px}
+  .animcol{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+  .animcol.show{opacity:1;transform:none}
+  .animcol .chip{padding:6px 11px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:.3s}
+  .animcol.gen .chip{background:color-mix(in srgb,var(--accent2) 20%,transparent);border-color:var(--accent2);color:var(--accent2)}
+  .animcol.cur .chip{box-shadow:0 0 0 2px var(--accent)}
+  .animfp{display:flex;gap:2px;opacity:0;transform:scaleY(.3);transform-origin:top;transition:.4s}
+  .animcol.emb .animfp{opacity:1;transform:none}
+  .animfp .c{width:9px;height:13px;border-radius:2px;border:1px solid var(--line);background:var(--card3);transition:background .6s}
+  .animsvg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+  .animsvg path{fill:none;stroke:var(--accent2);stroke-linecap:round}
+  .animout{position:relative;z-index:2;margin-top:18px;display:none;flex-direction:column;gap:5px;max-width:440px}
+  .animout.show{display:flex}
+  .abar{display:flex;align-items:center;gap:8px;font-size:13px}
+  .abar .w{width:60px;text-align:right;font-weight:600}
+  .abar .tk{flex:1;height:15px;background:var(--card3);border-radius:6px;overflow:hidden}
+  .abar .fl{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s}
+  .abar .pct{width:38px;color:var(--muted);text-align:right}
+  .abar.top .w{color:var(--accent2)}
+  .animrow.pulse{animation:apulse 1.1s ease}
+  @keyframes apulse{0%,100%{filter:none}50%{filter:brightness(1.15)}}
+  .animcol.fppulse .animfp{animation:ffp .85s ease}
+  @keyframes ffp{0%{filter:none;transform:none}45%{filter:brightness(1.4) saturate(1.3);transform:scale(1.18)}100%{filter:none;transform:none}}
+  .animcap{margin-top:14px;min-height:2.8em;font-size:15px}
+  .animcap b{color:var(--accent)}
+  /* attention-math animation (Module 4) */
+  .ammono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .amq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin-bottom:12px}
+  .amq .lab{font-size:12.5px;color:var(--muted)}
+  .amchip{padding:4px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent) 24%,transparent);border:1px solid var(--accent);color:var(--accent);font-weight:700}
+  table.am{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.am th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:5px 7px;text-align:left;font-weight:600}
+  table.am td{padding:7px 7px;border-top:1px solid var(--line);vertical-align:middle}
+  table.am tr.amwin td{background:color-mix(in srgb,var(--good) 14%,transparent)}
+  .amk{color:var(--accent2)} .amv{color:var(--warm)} .amqc{color:var(--accent)}
+  .amword{font-weight:700}
+  .amar{font-size:11.5px;color:var(--muted);opacity:0;transition:.4s} .amar.on{opacity:1}
+  .amsc{font-weight:700;opacity:0;transition:.4s} .amsc.on{opacity:1}
+  .amwt{display:flex;align-items:center;gap:6px;opacity:0;transition:.4s} .amwt.on{opacity:1}
+  .amtrack{flex:1;min-width:40px;height:12px;background:var(--card3);border-radius:6px;overflow:hidden}
+  .amfill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .ampct{width:32px;text-align:right;color:var(--muted);font-size:12px}
+  .amvcell{transition:.4s}
+  .amout{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;opacity:0;transform:translateY(6px);transition:.45s} .amout.on{opacity:1;transform:none}
+  .amrail{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .amrail .d{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);cursor:pointer;white-space:nowrap;transition:.15s}
+  .amrail .d.on{background:var(--accent);color:#fff;border-color:var(--accent)} .amrail .d.done{border-color:var(--accent2);color:var(--accent2)}
+  .amcap{margin-top:12px;min-height:2.6em;font-size:14.5px} .amcap b{color:var(--accent)}
+  /* word-order module */
+  .posrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .poslab{font-size:12px;color:var(--muted);width:86px}
+  .poschip{position:relative;padding:7px 12px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:600}
+  .poschip .stamp{position:absolute;top:-9px;right:-7px;font-size:10px;font-weight:800;background:var(--accent);color:#fff;border-radius:999px;padding:1px 6px;opacity:0;transform:scale(.6);transition:.3s}
+  .poson .poschip .stamp{opacity:1;transform:none}
+  .posverdict{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:14.5px;font-weight:600;transition:.3s}
+  .posverdict.same{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+  .posverdict.diff{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+  /* multi-head widget */
+  .headbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+  /* rlhf picker */
+  .rlhfq{font-weight:700;margin-bottom:8px}
+  .rlhfopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.rlhfopts{grid-template-columns:1fr}}
+  .rlhfopt{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px;cursor:pointer;transition:.15s;text-align:left}
+  .rlhfopt:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .rlhfopt.picked{border-color:var(--accent2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 30%,transparent)}
+  .rlhfopt .tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+  /* quiz */
+  .quiz{display:flex;flex-direction:column;gap:14px}
+  .qcard{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .qcard .qq{font-weight:700;margin-bottom:9px}
+  .qcard .qq .qn{color:var(--accent);margin-right:6px}
+  .qopts{display:flex;flex-direction:column;gap:7px}
+  .qopt{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;transition:.15s}
+  .qopt:hover{border-color:var(--accent)}
+  .qopt.correct{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+  .qopt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+  .qopt:disabled{cursor:default}
+  .qwhy{font-size:13px;color:var(--muted);margin-top:8px;display:none}
+  .qwhy.show{display:block}
+  .qscore{font-weight:800;font-size:15px;color:var(--accent);margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<button class="btn themeToggle" id="themeBtn">◐ Theme</button>
+
+<div class="shell">
+  <nav class="side">
+    <div class="brand">How <span>Transformers</span> Work</div>
+    <div class="sub">transformers, in plain english</div>
+    <div class="toclist" id="toc"></div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <div class="kick">From zero to the frontier</div>
+      <h1>Transformers, from the ground up</h1>
+      <svg class="swash" viewBox="0 0 320 26" aria-hidden="true">
+        <defs>
+          <filter id="paintRough" x="-8%" y="-40%" width="116%" height="180%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.11 0.6" numOctaves="2" seed="7" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="7"/>
+          </filter>
+        </defs>
+        <rect x="6" y="15" width="306" height="9" rx="4.5" fill="var(--brandpink)" opacity=".32" filter="url(#paintRough)"/>
+        <rect x="4" y="7" width="310" height="12" rx="6" fill="var(--brandpink)" opacity=".9" filter="url(#paintRough)"/>
+        <rect x="26" y="10" width="196" height="4" rx="2" fill="#c73a6d" opacity=".38" filter="url(#paintRough)"/>
+        <rect x="60" y="15" width="150" height="3" rx="1.5" fill="#f78bb0" opacity=".42" filter="url(#paintRough)"/>
+      </svg>
+      <p class="lede">An interactive, ground-up course on how transformers — the technology behind ChatGPT, Claude, Kimi and friends — actually work. Each idea builds on the last, with a clickable demo in almost every section. No math required; just read, poke the widgets, and let it stack up. It runs the full arc: how a transformer reads, how it writes, and how it was trained into an assistant — and ends with a quiz to prove it stuck.</p>
+      <p class="muted" style="font-size:14px">Tip: the sidebar tracks where you are. Concepts are ordered so each one only uses things already explained.</p>
+    </header>
+
+    <!-- ===================== PART 1 ===================== -->
+    <section id="m1" data-title="1 · Words → numbers" data-grp="Part 1 — The pieces">
+      <div class="mnum"><span class="n">1</span> TURNING WORDS INTO NUMBERS</div>
+      <h2>Everything starts as tokens</h2>
+      <p>A model can't read letters — only numbers. So your text is first chopped into <b>tokens</b> (roughly words or word-chunks), and each token has an ID number. From then on the model only ever works with these pieces.</p>
+      <div class="stage">
+        <div class="try">Click a token</div>
+        <div class="sentence" id="tokLine"></div>
+        <p class="muted" id="tokMsg" style="min-height:1.4em">Your sentence became 8 tokens — every input is just a list of these.</p>
+        <div class="vec" id="tokVec" style="display:none"></div>
+      </div>
+      <div class="analogy"><b>Analogy:</b> tokens are LEGO bricks. Language is infinite, but it's all built from one fixed box of ~100,000 reusable brick-shapes.</div>
+      <div class="ex"><div class="lab">Example</div>"tokenization" might split into <code>token</code> + <code>ization</code> — two bricks, not one. Common words are one brick; rare words get built from several.</div>
+    </section>
+
+    <section id="m2" data-title="2 · Meaning as direction">
+      <div class="mnum"><span class="n">2</span> EMBEDDINGS — MEANING BECOMES A LOCATION</div>
+      <h2>Each token becomes a list of numbers that captures meaning</h2>
+      <p>An ID alone means nothing, so each token is turned into a long list of numbers — an <b>embedding</b> — that the model <i>learns</i> so that similar meanings sit close together. This list of numbers is the fundamental object; a token's representation is <i>always</i> a fixed-length list of numbers, at every stage from here on.</p>
+      <div class="stage">
+        <div class="try">Hover / tap a word — related ones cluster</div>
+        <div class="map" id="map"></div>
+        <p class="muted" style="margin-top:10px">"Meaning" is just <i>location</i>: <span style="color:var(--accent)">royalty</span>, <span style="color:var(--warm)">animals</span>, <span style="color:var(--pink)">food</span> each get their own neighborhood.</p>
+      </div>
+      <div class="analogy"><b>Analogy:</b> a map of ideas. "king" and "queen" are on the same street; "banana" is across town. The model draws this map itself during training.</div>
+    </section>
+
+    <section id="m3" data-title="3 · Attention (the idea)">
+      <div class="mnum"><span class="n">3</span> ATTENTION — THE CORE IDEA</div>
+      <h2>Tokens look at each other to get context</h2>
+      <p>A word's meaning depends on its neighbors ("bank" by "river" ≠ "bank" by "money"). <b>Attention</b> lets each token look around at the others and pull in the ones that matter. It's the defining mechanism of a transformer.</p>
+      <div class="stage">
+        <div class="try">Click a highlighted word — see what it attends to</div>
+        <div class="sentence" id="attLine"></div>
+        <p class="muted" id="attMsg" style="min-height:2.4em;margin-top:12px">Click <b>it</b>, <b>tired</b>, or <b>street</b>. Brighter glow = this word is "listening" harder to that one.</p>
+      </div>
+      <div class="analogy"><b>Analogy:</b> at a dinner table, when you speak you glance at the few people your comment depends on. "it" glances hard at "animal" to know what it refers to. Every word does this at once.</div>
+    </section>
+
+    <section id="m4" data-title="4 · Q / K / V — the lookup">
+      <div class="mnum"><span class="n">4</span> HOW ATTENTION KNOWS WHERE TO LOOK</div>
+      <h2>Query, Key, Value — a "soft" lookup</h2>
+      <p>Each token produces three vectors through three learned filters: a <b style="color:var(--accent)">Query</b> ("what am I looking for?"), a <b style="color:var(--accent2)">Key</b> ("what do I advertise myself as?"), and a <b style="color:var(--warm)">Value</b> ("what content do I hand over if picked?"). Attention scores your query against every key, turns the scores into weights that sum to 100%, and returns a <i>blend of all the values</i>.</p>
+      <p><b>Careful — the match is Query→Key, never Query→Query.</b> The word doing the looking uses its <i>query</i>; every other word is judged by its <i>key</i>. Think of a search engine: your search box is the query, and each web page is found by the keywords it's tagged with (its key). You never match your search against other people's searches — you match it against pages' tags. Attention is identical: one word's "what I'm looking for" is scored against every other word's "what I offer."</p>
+      <p class="muted">So why does every word carry all three vectors? Because each word plays all three roles at different moments: when it is the one looking, it uses its <b>query</b>; when other words look at <i>it</i>, they read its <b>key</b>; and if it gets picked, it hands over its <b>value</b>. Every word computes a query, a key, and a value — then attention is one big all-pairs match of each word's <i>query</i> against the other words' <i>keys</i>.</p>
+      <div class="key"><div class="lab">Key idea</div>It's not a dictionary (exact match → one value). It's a <b>soft lookup</b>: your query is compared to <i>every</i> key by similarity, and you get back a weighted average of <i>all</i> values — mostly the best match, a little of the rest.</div>
+
+      <h3>The three roles, made concrete</h3>
+      <p>Picture every word as a person at a <b>conference</b>. From who they are, each person prepares three things:</p>
+      <div class="analogy" style="border-left-color:var(--accent)"><b style="color:var(--accent)">Query</b> — a note of <i>what they want to learn</i> ("I'm after someone who knows about tired animals"). What this word is <i>seeking</i>.<br>
+      <b style="color:var(--accent2)">Key</b> — the <i>name tag on their chest</i> ("expert in animal nouns"). How this word is <i>found</i> by others.<br>
+      <b style="color:var(--warm)">Value</b> — <i>what they actually tell you if you go talk to them</i>. The real content this word <i>hands over</i>.</div>
+      <p>So a word updates itself by holding up its <b>query</b> (want-note), scanning everyone's <b>keys</b> (name tags), and then absorbing the <b>values</b> (actual content) of the words whose tags fit best — a lot from the top matches, a little from the rest.</p>
+      <div class="ex"><div class="lab">Why are Key and Value separate?</div>Because <i>how you're found</i> isn't the same as <i>what you give</i>. A word's key is a short label for matching ("I'm an animal noun"); its value is the rich content it actually contributes. Same as a library: the <b>index card</b> (key) is short and searchable, but the <b>book's contents</b> (value) are the thing you copy into your notes. Attention uses the card to <i>find</i> the book, but takes the <i>contents</i>.</div>
+
+      <h3>First — what <i>is</i> one of these "vectors"?</h3>
+      <p>A vector is just a <b>list of numbers</b>, where each number rates the token on one property. To make this visible we'll use only <b>3</b> numbers per word, standing for three made-up properties:</p>
+      <pre>[  object-ness ,  determiner-ness ,  question-ness  ]
+   (is it a          (is it a "the",       (is it a
+    thing?)           "a", "this"?)         question word?)</pre>
+      <p>So a token's <b>key</b> (how it advertises itself) is just three such ratings. The model has learned, for example:</p>
+      <pre>key of "what"  = [ 0.0 , 0.1 , 0.9 ]   → strongly a question word
+key of "a"     = [ 0.0 , 0.9 , 0.0 ]   → strongly a determiner
+key of "table" = [ 0.9 , 0.0 , 0.0 ]   → strongly an object</pre>
+      <p class="muted">Real models use <i>thousands</i> of numbers per vector and the properties aren't nameable — but the mechanism is exactly the same. Three is just enough to watch it happen.</p>
+
+      <h3>Where do Q, K, and V come from?</h3>
+      <p>To get its query, key, and value, a token's <i>current</i> vector is passed through three separate <b>learned filters</b> — one for Q, one for K, one for V. A "filter" is just a fixed grid of numbers (set in training) that you multiply the vector by. Nobody hand-writes a query; it falls out of <code>current vector × (learned query filter)</code>.</p>
+      <div class="key"><div class="lab">Q/K/V are made fresh at every layer</div>This happens <i>at each layer</i>, from the token's vector as it stands <i>at that layer</i> — the refined one that just rode up from the layer below (Module 9). And each layer has its <i>own</i> three filters. So Q/K/V aren't computed once; they're rebuilt on every floor from a more-refined understanding, using that floor's own filters — then used for that floor's attention and thrown away. The vector that <i>persists</i> and rides upward is the token's understanding; Q/K/V are just the per-layer tools that update it.</div>
+      <div class="ex"><div class="lab">Honest caveat about this demo</div>The specific numbers here — <code>Q = [0.2, 0.7, 0.6]</code>, the keys, the "object / determiner / question" labels — are <b>hand-picked to make the mechanism visible</b>. A real model's numbers aren't nameable and come from training. The <i>arithmetic</i> (dot product → weights → blend of values) is exactly real; the tidy interpretable numbers are the teaching aid.</div>
+
+      <h3>What does "Q·K" actually mean?</h3>
+      <p><code>Q·K</code> (say "Q dot K") is the <b>dot product</b> — the simplest useful thing you can do with two equal-length lists of numbers: <b>multiply each matching pair, then add the results into a single number.</b> That one number is the "score."</p>
+      <div class="ex"><div class="lab">Worked example — the score for the word "what"</div>
+      The word "table" is looking for its framing, so its query is <code>Q = [0.2, 0.7, 0.6]</code>. "what" advertises the key <code>K = [0.0, 0.1, 0.9]</code>. Line them up, multiply each pair, add:
+      <pre>Q · K = (0.2 × 0.0) + (0.7 × 0.1) + (0.6 × 0.9)
+      =    0.00       +    0.07       +    0.54
+      =    <b>0.61</b>   ← the score</pre>
+      It came out <b>high</b> because both lists have a big number in the <i>same</i> (third) slot: the query wants question-ness, and "what"'s key offers exactly that.</div>
+      <div class="key"><div class="lab">The intuition in one line</div>The dot product is <b>big when two lists have big numbers in the same places</b> — i.e. when what the query is looking for lines up with what a key offers. That is the <i>entire</i> meaning of an attention "score": how much two lists agree.</div>
+
+      <div class="stage">
+        <div class="try">Now watch it for a whole sentence — the numbers below are computed live</div>
+        <div class="controls" id="qkvTabs">
+          <button class="btn on" data-s="0">"this is a table"</button>
+          <button class="btn" data-s="1">"what is a table"</button>
+        </div>
+        <p class="muted" style="margin:6px 0">The final word <b>"table"</b> forms one query, <code>Q = [0.2, 0.7, 0.6]</code>, and scores it against each earlier word's key using the exact multiply-and-add above. The <b>score</b> is how well they agree; the <b>weight</b> is the resulting share of attention.</p>
+        <table class="qkv" id="qkvTable"></table>
+        <p class="muted" id="qkvMsg" style="margin-top:10px"></p>
+      </div>
+
+      <div class="callout-note">Why does "table" score against <b>its own</b> key (the last row)? Because a token always attends to <i>itself</i> too. Its updated meaning is a blend of values, and it keeps a chunk of its <i>own</i> value so it doesn't lose its identity — here table keeps ~20% of itself and pulls the other ~80% from "a", "this/what", and "is". (We spotlight the last word, but in reality <i>every</i> token forms its own query and runs this same lookup at the same time.)</div>
+
+      <h3>How do the scores become the "weights"?</h3>
+      <p>The raw scores (like 0.61, 0.15, 0.63, 0.18) aren't shares yet — they don't add up to 100%. One more step, called <b>softmax</b>, fixes that: it exaggerates the gaps (so a clearly-higher score pulls further ahead), then divides each by the total so they sum to 100%. The result is the <b>weight</b> column — literally "table spends 31% of its attention here, 30% there…". The final output for "table" is then those weights times each word's <b>value</b>: mostly the top match's content, a little of the rest.</p>
+      <div class="ex"><div class="lab">What changed</div>Swapping the first word <code>this</code>→<code>what</code> barely moves the <i>weights</i>, but the <b>value</b> pulled from position 1 is now "what"'s (a question) instead of "this"'s (a statement) — so "table" ends up meaning "the table being <i>asked about</i>" vs "<i>this specific</i> table." Same word, different context.</div>
+
+      <h3>See the whole step move — query to blended answer</h3>
+      <p>The table above stops at the weights. This runs the <i>entire</i> attention step — values and all — on a fresh example: the word <b>"it"</b> working out what it refers to in "the tired animal … it." Press play, or step through the four operations.</p>
+      <div class="stage">
+        <div class="controls">
+          <button class="btn primary" id="amPlay">▶ Play</button>
+          <button class="btn" id="amStep">Step ▶</button>
+          <button class="btn" id="amBack">◀ Back</button>
+          <button class="btn" id="amReset">↺ Restart</button>
+        </div>
+        <div class="amrail" id="amRail"></div>
+        <div class="amq"><span class="lab">Current word</span><span class="amchip">it</span><span class="lab">forms a query →</span><span class="amqc ammono" style="font-weight:700">Q = [0.9, 0.8, 0.1]</span></div>
+        <div style="overflow-x:auto">
+          <table class="am"><thead><tr><th>word</th><th class="amk">Key (K)</th><th class="amqc">score = Q · K</th><th>weight</th><th class="amv">Value (V)</th></tr></thead><tbody id="amRows"></tbody></table>
+        </div>
+        <div class="amout" id="amOut"></div>
+        <p class="amcap" id="amCap"></p>
+      </div>
+
+      <h3>Why one lookup isn't enough — heads</h3>
+      <p>Everything above is <b>one</b> attention lookup — and one lookup can only track <b>one kind</b> of relationship at a time. But a sentence has several kinds running at once: who does "it" refer to? which adjective describes which noun? who did the action? So each layer runs <b>several lookups in parallel</b> — each with its own Q/K/V filters, each free to specialise in a different relationship. These parallel lookups are called <b>heads</b>, and their results are combined into the token's update.</p>
+      <div class="stage">
+        <div class="try">Same sentence, two heads — click each and watch the links change</div>
+        <div class="headbtns">
+          <button class="btn on" id="headA">Head 1: what does "it" refer to?</button>
+          <button class="btn" id="headB">Head 2: what describes what?</button>
+        </div>
+        <div class="sentence" id="headLine"></div>
+        <p class="muted" id="headMsg" style="min-height:2.4em;margin-top:10px"></p>
+      </div>
+      <div class="analogy"><b>Analogy:</b> proof-reading a document once for spelling, once for logic, once for tone. Same text, three passes, each hunting a different kind of connection — then you merge your notes. That's heads: one layer, several specialised read-throughs at once (real models run 16–128 of them per layer).</div>
+
+      <div class="callout-note">Real models also divide each score by a constant before the weighting step (keeps numbers stable). The demo above is one head, shrunk to 3 numbers. The four steps never change: <b>dot product → softmax → weighted sum of values</b>.</div>
+    </section>
+
+    <section id="m5" data-title="5 · Feed-forward brain">
+      <div class="mnum"><span class="n">5</span> THE FEED-FORWARD "BRAIN"</div>
+      <h2>After looking around, each token gets processed</h2>
+      <p>Attention gathers context; then each token passes through a <b>feed-forward block</b> — a large network that does most of the "thinking" and stores most of the model's learned knowledge.</p>
+      <p>One important difference from attention: attention <i>mixes tokens together</i>, but the feed-forward block works on <b>each token on its own</b> — the very same block is applied to every position separately. Think of it as a giant pile of learned "when I see a pattern like this, respond like that" rules, baked into the numbers. This is where facts and patterns picked up during training actually live.</p>
+      <div class="ex"><div class="lab">Example</div>Once attention has told the token at "is" that the sentence is about the capital of France, the feed-forward block is the part that actually <i>knows</i> France's capital is Paris — that fact sits in its weights, and it nudges the vector toward "Paris" for the next-word step.</div>
+      <div class="stage">
+        <div class="flow">
+          <div class="node">token<br><span class="muted" style="font-size:12px">+ its context</span></div>
+          <div class="arrow">→</div>
+          <div class="node big">feed-forward block<br><span class="muted" style="font-size:12px">most of the parameters live here</span></div>
+          <div class="arrow">→</div>
+          <div class="node">smarter<br>token</div>
+        </div>
+        <p class="muted" style="margin-top:14px">Remember this block — it's the exact part that <b>Mixture-of-Experts</b> (Module 14) later replaces.</p>
+      </div>
+      <div class="analogy"><b>Analogy:</b> attention <i>gathers the relevant facts</i>; the feed-forward block is the <i>expert who then reasons about them</i>.</div>
+    </section>
+
+    <section id="m6" data-title="6 · Stacking = a transformer">
+      <div class="mnum"><span class="n">6</span> STACK IT UP</div>
+      <h2>One "attention + feed-forward" = a layer. Many = a transformer.</h2>
+      <p>Repeat the pair dozens of times. Early layers catch grammar; later layers catch deep meaning. After the last layer, the model predicts the next token, adds it, and repeats.</p>
+      <div class="stage">
+        <div class="try">Watch a token flow up through the layers</div>
+        <div class="controls"><button class="btn primary" id="flowBtn">▶ Send a token through</button></div>
+        <div class="stack" id="stack"></div>
+      </div>
+      <div class="analogy"><b>Analogy:</b> an assembly line — each station (layer) adds a bit more understanding; a fully "understood" sentence comes out the top.</div>
+      <div class="key"><div class="lab">One correction to the picture: layers <i>add</i>, they don't overwrite</div>It's tempting to imagine each layer <i>replacing</i> the token's vector with a new one. What actually happens is gentler: each layer computes an adjustment and <b>adds it onto</b> the vector that came up from below — like margin notes accumulating on a page, with the original text still underneath. (The trick is called a <i>residual connection</i>.) This is also why 100-layer stacks work at all: since every layer starts from "keep what you had, add a refinement," a token's identity can survive the whole climb instead of being mangled 100 times over. Without this, deep transformers wouldn't train.</div>
+      <h3>So how many layers are there?</h3>
+      <p>It scales with the model's size — more layers is a main way models get more capable:</p>
+      <table class="cmp">
+        <tr><th>Model</th><th>Layers</th></tr>
+        <tr><td>Small (original GPT-2)</td><td>~12</td></tr>
+        <tr><td>Mid-size (Llama-2 13B)</td><td>~40</td></tr>
+        <tr><td>Large open (Llama 70B)</td><td>~80</td></tr>
+        <tr><td>Very large (Llama-3.1 405B; GPT-3 was 96)</td><td>~96–126</td></tr>
+      </table>
+      <p class="muted" style="margin-top:12px">So a real model you'd chat with stacks roughly <b>32 to 100+</b> of these blocks (the big proprietary ones like GPT-4 and Claude don't publish the exact number, but they're likely ~100). "Layers" is only one dial though — width (how many numbers per vector, often thousands) and, in MoE models, the number of experts also set the size. And depth is what powers the "refinement over rounds" idea coming up: more layers = more rounds for each word to re-read the others.</p>
+    </section>
+
+    <!-- ===================== PART 2 ===================== -->
+    <section id="m7" data-title="7 · Look backward only" data-grp="Part 2 — How it actually runs">
+      <div class="mnum"><span class="n">7</span> CAUSAL ATTENTION</div>
+      <h2>Chat models only look backward</h2>
+      <p>Models like GPT, Claude, and Kimi are "decoder-only": when computing any token, attention may look only at that token and the ones <b>before</b> it — never the future. Why? Because they generate left-to-right and must not peek at words they haven't written yet. This single rule ("causal masking") powers most of what follows.</p>
+      <div class="key"><div class="lab">Key idea</div>Because a token only sees its <b>left context</b>, its representation depends only on itself and the tokens before it — <i>never</i> on anything after. Hold onto this: it's the reason caching works.</div>
+      <div class="ex"><div class="lab">Example</div>While writing the 50th word, the model can lean on words 1–49, but words 51+ don't exist yet — so it's trained to never rely on them, even when re-reading a full prompt.</div>
+    </section>
+
+    <section id="m8" data-title="8 · What one token changes">
+      <div class="mnum"><span class="n">8</span> RAW vs CONTEXTUAL — WHAT SHIFTS</div>
+      <h2>Change one token: what actually moves?</h2>
+      <p>Two near-identical sentences differ by one word. The <b>raw embedding</b> (the lookup) of a token depends only on the token itself. The <b>contextual</b> representation (after attention) depends on the token <i>and everything to its left</i>. Watch which positions stay identical (reusable) versus recompute.</p>
+      <div class="stage">
+        <div class="try">1 · Click a word to move where the change is</div>
+        <div class="base" id="octBase"></div>
+        <div class="try" style="margin-top:16px">2 · Choose the attention style</div>
+        <div class="controls" id="octTabs">
+          <button class="btn on" data-m="raw">Raw (lookup)</button>
+          <button class="btn" data-m="causal">Causal (real LLMs)</button>
+          <button class="btn" data-m="bi">Bidirectional (BERT)</button>
+        </div>
+        <div class="cgrid" id="octGrid"></div>
+        <div class="legend">
+          <span class="k"><span class="sw" style="background:var(--accent)"></span> Sentence A</span>
+          <span class="k"><span class="sw" style="background:var(--pink)"></span> Sentence B</span>
+          <span class="k"><span class="sw" style="background:var(--accent2)"></span> identical → cacheable</span>
+          <span class="k"><span class="sw" style="background:var(--warm)"></span> different → recompute</span>
+        </div>
+        <p class="muted" id="octMsg" style="margin-top:10px;min-height:2.4em"></p>
+      </div>
+      <div class="ex"><div class="lab">The rule</div><b>Raw:</b> only the swapped word's own vector moves. &nbsp;<b>Causal:</b> the swapped word <i>and everything to its right</i> move; the left stays put. &nbsp;<b>Bidirectional:</b> everything moves. Change the <i>last</i> word → whole prefix stays put. Change the <i>first</i> word → nothing survives.</div>
+    </section>
+
+    <section id="m9" data-title="9 · Not a loop — matrices">
+      <div class="mnum"><span class="n">9</span> HOW IT RUNS ON HARDWARE</div>
+      <h2>It's not a for-loop — it's matrix multiplication</h2>
+      <p>"Each token compares to each earlier token" sounds like a nested loop, but it isn't run that way. Stack all queries into a matrix <b>Q</b>, all keys into <b>K</b>, all values into <b>V</b>. Then <i>every</i> pairwise score is one operation — <code>Q × Kᵀ</code> — producing the whole grid of scores at once. Mask the future, weight each row, multiply by <b>V</b>: all outputs, together.</p>
+      <pre>Q × Kᵀ  →  n×n grid of scores   (one matrix multiply, done in parallel)
+   ↓  mask out the future (upper triangle)
+   ↓  softmax each row  → weights
+weights × V  →  all output vectors at once</pre>
+      <p><b>In plain terms:</b> a "matrix" is just a grid of numbers — here, one row per token (each row is that token's query, or key, or value from Module 4). "Multiplying Q by Kᵀ" is a bulk way to do the <i>exact</i> multiply-the-pairs-and-add-them-up from Module 4 for <b>every</b> query–key pair at once, instead of one pair at a time. The little <code>ᵀ</code> ("transpose") just flips the key grid onto its side so the rows and columns line up to be multiplied. You don't need the notation — the single takeaway is: <b>one matrix multiply = every pairwise score, computed together in a single parallel step.</b></p>
+      <div class="key"><div class="lab">Why it matters</div>GPUs are built to do giant multiply-add grids in parallel. This is <i>why transformers beat RNNs</i>: an RNN had to walk the sentence one step at a time (step t needs step t−1). Attention flattens that into linear algebra with no time-loop, so a whole sequence trains in parallel.</div>
+
+      <h3>But if each word only looks backward, how can they all run at once?</h3>
+      <p>This is the knot worth untying. "Looking backward" (Module 7) is a rule about <i>what each word is allowed to read</i> — not about <i>when it gets computed</i>. It's a <b>mask</b> (block out the future words), not a <b>schedule</b>. So it forces no order: every word can do its backward glance at the same instant, because the earlier words it reads are <i>already sitting there</i> — they're the output of the layer below, which finished before this layer began.</p>
+      <div class="ex"><div class="lab">The catch — and the fix</div>That means word 5 reads word 4's value from the <i>previous</i> layer, not word 4's freshly-updated value in <i>this</i> layer. Doesn't that lose accuracy? No — thanks to layers. Word 5 <b>does</b> get word 4's refined meaning… just one layer later.</div>
+      <p>Picture the stacked layers (Module 6) as <b>rounds of a meeting</b> where everyone may only listen to the people before them:</p>
+      <pre>Round 1 (layer 1): each word reads the earlier words' STARTING notes, and updates.
+Round 2 (layer 2): each word reads the earlier words' ROUND-1 notes — now with context.
+Round 3 … 24:      again and again — each round passes on a more-refined understanding.</pre>
+      <p>So word 5 is never stuck with a stale word 4. Every round the refinement moves one hop further and compounds; by the top layer, each word reflects a deeply worked-over version of all the words that matter. <b>The accuracy comes from depth — many rounds — not from waiting within a single round.</b> And within a round, everyone updates from the <i>previous</i> round's finished notes, so nobody waits on a neighbour — that's the parallelism. The only thing that happens in sequence is the rounds (the layers), and there's a small, fixed number of them no matter how long your sentence is.</p>
+      <div class="key"><div class="lab">The one part that <i>is</i> sequential</div>All of the above is for <b>reading</b> your prompt — where every word already exists, so they can all be processed together. <b>Writing</b> the reply is different: those words don't exist yet, so it genuinely goes one word at a time (each new word must be produced before the next can look back at it). <b>Reading = parallel; writing = one word at a time.</b></div>
+    </section>
+
+    <section id="mpos" data-title="10 · How it knows word order">
+      <div class="mnum"><span class="n">10</span> POSITION — THE HIDDEN INGREDIENT</div>
+      <h2>Wait — if it's all parallel, how does it know word order?</h2>
+      <p>Module 9 left a hole. If attention is just one big simultaneous compare-everything-to-everything, then <b>"dog bites man"</b> and <b>"man bites dog"</b> contain the exact same tokens with the exact same embeddings — the dot products would come out <i>identical</i>. Attention, by itself, is <b>order-blind</b>: it sees a <i>bag</i> of words, not a <i>sequence</i>.</p>
+      <p>The fix is simple and a little sneaky: before anything else happens, each token's embedding gets a <b>position signal</b> mixed in — a distinctive numerical stamp for "I'm word #1," "I'm word #2," and so on. So what actually enters layer 1 is never just "dog"; it's <b>"dog, in position 3."</b> Now the two sentences produce genuinely different vectors, the keys and queries differ, and attention can tell who bit whom.</p>
+      <div class="stage">
+        <div class="try">Toggle the position signal and compare the two sentences</div>
+        <div class="controls"><button class="btn" id="posToggle">Position signal: <b id="posLab">OFF</b></button></div>
+        <div id="posWrap">
+          <div class="posrow"><span class="poslab">Sentence A</span><span class="poschip">man<span class="stamp">#1</span></span><span class="poschip">bites<span class="stamp">#2</span></span><span class="poschip">dog<span class="stamp">#3</span></span></div>
+          <div class="posrow"><span class="poslab">Sentence B</span><span class="poschip">dog<span class="stamp">#1</span></span><span class="poschip">bites<span class="stamp">#2</span></span><span class="poschip">man<span class="stamp">#3</span></span></div>
+        </div>
+        <div class="posverdict same" id="posVerdict"></div>
+        <p class="muted" id="posMsg" style="margin-top:10px;min-height:2.4em"></p>
+      </div>
+      <div class="ex"><div class="lab">How the stamp works</div>The position signal is just another vector, added to the word's embedding — position 1 has one distinctive pattern of numbers, position 2 another, and so on. Modern models use a scheme called <b>RoPE</b> that encodes position <i>relative</i> to other words ("you're 5 words behind me"), which is part of how long contexts work. The detail doesn't matter here; what matters is that <b>order enters through the numbers</b>, because nothing else in the machine carries it.</div>
+      <div class="key"><div class="lab">One line to keep</div>Attention compares <i>content</i>; the position stamp is what turns a bag of words into a sentence. Without it, "dog bites man" and "man bites dog" would be the same input.</div>
+    </section>
+
+    <section id="m10" data-title="11 · The n² bottleneck">
+      <div class="mnum"><span class="n">11</span> THE QUADRATIC COST</div>
+      <h2>The catch: cost grows with the square of the length</h2>
+      <p>That score grid is <b>n × n</b> — every token against every token — so cost scales with <b>n²</b>. Double the context, quadruple the attention work. This is the transformer's most famous weakness, and why long context is expensive.</p>
+      <div class="stage">
+        <div class="try">Drag to grow the context — watch the grid fill</div>
+        <div class="controls">
+          <label class="muted" style="font-size:13px">tokens: <b id="n2val">6</b></label>
+          <input type="range" id="n2slider" min="2" max="14" value="6" style="vertical-align:middle">
+          <button class="btn" id="n2gen">▶ Generate next token</button>
+          <button class="btn" id="n2cache">Cache: <b id="n2cacheLab">ON</b></button>
+        </div>
+        <div class="n2wrap">
+          <div class="n2grid" id="n2grid"></div>
+          <div class="n2stats" id="n2stats"></div>
+        </div>
+      </div>
+      <div class="key"><div class="lab">The saving graces</div><b>1 — It's parallel.</b> All n² happen at once, so it's costly but fast if you have the hardware. <b>2 — The KV cache</b> (next module) removes the redundancy during generation, turning each new token from "redo the whole grid" into "add one row."</div>
+      <div class="callout-note">Frontier fixes: <b>FlashAttention</b> (same math, never writes the giant grid to slow memory), <b>sparse / sliding-window</b> attention (each token sees only a local window), and non-attention architectures like <b>Mamba</b> (state-space models) that drop the quadratic entirely.</div>
+    </section>
+
+    <section id="m11" data-title="12 · KV cache & prefix caching">
+      <div class="mnum"><span class="n">12</span> THE KV CACHE</div>
+      <h2>Why past keys and values get stored — and reused</h2>
+      <p>A token's <b>key</b> and <b>value</b> depend only on it and its left context (Module 7), so once computed they never change. Store them, and you never recompute them. That stored table of every past token's key + value (at every layer) <i>is</i> the <b>KV cache</b>.</p>
+      <div class="key"><div class="lab">Two payoffs</div><b>Within one reply:</b> generating token 101 without a cache would rebuild the whole grid; token 102 again — roughly n³, catastrophic. With the cache, each new token just scores its <i>one</i> query against the stored keys and blends the stored values: O(n) per token. <b>Prefill</b> (digesting the prompt) is the one big n² hit; <b>generation</b> is then linear per token.</div>
+      <div class="key"><div class="lab">Cached ≠ stale — it's exact</div>A worry: is the cached value out of date? No. Because a past word's key/value <i>can't change</i> (nothing after it reaches back — Module 7), the stored numbers are <i>identical</i> to what you'd get by recomputing. The cache is <b>exact reuse, not an approximation.</b> That frozen-ness is the very thing that makes caching valid: if a later word could change an earlier word's meaning, caching would be wrong.</div>
+
+      <p><b>Prefix caching across requests</b> is the same fact between calls: if two prompts start with the same tokens (a shared system prompt or document), that prefix's keys and values are identical, so a server stores them once and reuses them — which is exactly why providers bill "cached input tokens" at a fraction of the price. Put your big, stable context <i>first</i> and the variable part <i>last</i> to make the expensive prefix cacheable.</p>
+
+      <h3>Cached at every layer — not just the final one</h3>
+      <p>A natural question: since the prefix ends up the same after all the layers, can't we just store its <i>final</i> representation and reuse that? No — and this is why the cache holds each token's key/value at <b>every</b> layer, not one value at the top.</p>
+      <div class="analogy"><b>Think of the layers as floors of a building.</b> Processing a word means riding it up floor by floor, and on each floor it talks to (attends to) the words on that same floor. The prefix words already rode up — leaving a note (their key/value) on <i>every</i> floor. When a new word arrives, it must make the same climb: on floor 1 it reads the prefix's floor-1 notes, on floor 3 the floor-3 notes, and so on. It <i>can't</i> use the prefix's top-floor note while standing on floor 3 — "the prefix after 10 floors" is a different thing from "the prefix on floor 3."</div>
+      <p>So when the second prompt arrives, the shared prefix is reused at <i>all</i> its layers at once (nothing about it is recomputed), and only the <b>new</b> words get the full climb — attending, at each floor, to the cached prefix notes for that floor. Keeping only the final floor would leave the new words nothing to attend to on floors 1–9.</p>
+
+      <div class="ex"><div class="lab">Why "KV", not "QKV"?</div>The <b>query</b> is only needed for the one token being generated right now — make it, use it, discard it. You reuse past <b>keys</b> and <b>values</b> at every future step. Queries are disposable; keys and values are worth caching.</div>
+
+      <h3>This is also why models have a "context window"</h3>
+      <p>Ever hit "conversation too long"? You've now met both reasons. <b>Compute:</b> attention cost grows with the square of the length (Module 11), so ever-longer input gets ever-more expensive to digest. <b>Memory:</b> the KV cache stores every token's key and value <i>at every layer</i> — so each extra token permanently occupies a slice of GPU memory for the rest of the conversation, and eventually the card is simply full. The advertised "context window" (128k tokens, 200k, 1M…) is where the provider draws the line on those two costs. Bigger windows aren't a smarter model — they're more hardware and cleverer attention tricks absorbing the same two bills.</p>
+    </section>
+
+    <!-- ===================== PART 3 ===================== -->
+    <section id="m12" data-title="13 · Decoder vs BERT" data-grp="Part 3 — Families & economics">
+      <div class="mnum"><span class="n">13</span> MODEL FAMILIES</div>
+      <h2>Decoder-only, BERT, and encoder-decoder</h2>
+      <p>Same transformer parts, different attention rules, different jobs:</p>
+      <table class="cmp">
+        <tr><th>Family</th><th>Attention</th><th>Best at</th><th>Examples</th></tr>
+        <tr><td><b>Decoder-only</b></td><td>backward-only (causal)</td><td><b>generating</b> text</td><td>GPT, Claude, Kimi, Llama</td></tr>
+        <tr><td><b>Encoder (BERT)</b></td><td>both directions</td><td><b>understanding</b> a fixed text</td><td>BERT, embedding models</td></tr>
+        <tr><td><b>Encoder-decoder</b></td><td>both, then causal</td><td>translate / transform</td><td>T5, prefix-LM</td></tr>
+      </table>
+      <p style="margin-top:12px">BERT reads the <i>whole</i> input at once, both ways, so it can't be used for generation or caching — but it's superb at "analyze this text I already have." It quietly runs <b>search & retrieval</b>, <b>semantic search / RAG embeddings</b> (turning documents into vectors for a vector database), <b>classification</b> (sentiment, spam, moderation), <b>named-entity recognition</b>, and <b>reranking</b>. Encoders are smaller, faster, and cheaper — the workhorses behind search bars and spam filters rather than the thing you chat with.</p>
+      <div class="analogy"><b>Analogy:</b> a decoder is a <i>novelist</i> writing the next word; an encoder is a <i>literary critic</i> analyzing a finished page. Different jobs, same underlying grammar.</div>
+    </section>
+
+    <section id="m13" data-title="14 · Mixture-of-Experts">
+      <div class="mnum"><span class="n">14</span> MIXTURE-OF-EXPERTS</div>
+      <h2>Swap the one big brain for many small ones + a router</h2>
+      <p>The single huge feed-forward block (Module 5) is expensive: every token runs through all of it. <b>MoE</b> replaces it with many smaller expert brains plus a tiny <b>router</b> that wakes only a couple per token. The rest stay asleep — and cost nothing.</p>
+      <div class="stage">
+        <div class="controls" style="justify-content:center">
+          <button class="btn" id="moeMode">Mode: <b id="moeModeLab">Mixture-of-Experts</b></button>
+          <button class="btn primary" id="moeSend">▶ Send a token</button>
+        </div>
+        <div class="flow"><div class="node">token</div><div class="arrow">→</div><div class="node big" id="moeRouter">router<br><span class="muted" style="font-size:12px">picks who wakes up</span></div><div class="arrow">→</div></div>
+        <div class="experts" id="moeExperts"></div>
+        <div class="meter">
+          <div class="lab"><span>Compute you pay for, per token</span><span id="moeActive">—</span></div>
+          <div class="track"><div class="fill moe" id="moeFill" style="width:0%"></div></div>
+        </div>
+        <p class="muted" id="moeMsg" style="margin-top:8px;min-height:2.4em"></p>
+      </div>
+      <div class="key"><div class="lab">The one sentence to remember</div><b>Total</b> parameters = how much the model <i>knows</i>; <b>active</b> parameters (experts woken per token) = how much you <i>pay to run it</i>. Kimi K2 is ~1&nbsp;trillion total but only ~32&nbsp;billion active — the knowledge of a giant, the running cost of something ~30× smaller.</div>
+    </section>
+
+    <section id="m14" data-title="15 · Why Kimi is cheap">
+      <div class="mnum"><span class="n">15</span> THE ECONOMICS</div>
+      <h2>Why some models cost a fraction of others</h2>
+      <p>Serving cost tracks <b>active</b> parameters, so MoE gives a big head start. But that's only one layer. Cheapness stacks up from four things at once:</p>
+      <table class="cmp">
+        <tr><th>Layer</th><th>Effect on price</th></tr>
+        <tr><td><b>MoE architecture</b></td><td>pay for ~active params, not total → often 5–10× less compute</td></tr>
+        <tr><td><b>Cost base</b></td><td>cheaper engineering, power, efficiency tricks</td></tr>
+        <tr><td><b>Business model</b></td><td>aggressive, share-grabbing pricing — sometimes near/below cost</td></tr>
+        <tr><td><b>Open weights</b></td><td>hosted API is a loss-leader; you can self-host later</td></tr>
+      </table>
+      <p style="margin-top:12px"><b>Why can't Anthropic / OpenAI just copy the architecture?</b> They largely already have — MoE is the standard frontier design, not a secret. What they can't cheaply copy is the rest: a US cost base is higher; venture/enterprise businesses must recover capex rather than price near zero; and they carry more safety, compliance, and support overhead. A US lab <i>could</i> match the price — it would mean burning money and stripping out things they deliberately chose to keep.</p>
+      <div class="callout-note">Honest caveat: extreme sparsity (waking very few experts) is cheaper but can make behavior harder to keep consistent, so labs pick different points on the curve. The price gap is mostly cost-base and business model — not a magic architecture others lack.</div>
+    </section>
+
+    <section id="m15" data-title="16 · Privacy & self-hosting">
+      <div class="mnum"><span class="n">16</span> PRIVACY & SELF-HOSTING (a practical note)</div>
+      <h2>What "open weights" means for your data</h2>
+      <p>A weights file is just numbers — it can't "phone home" on its own; only the software running it touches the network. So self-hosting a model (or running it via a Western host) means your prompts never reach the original vendor's servers or their legal jurisdiction. That's the standard way to get a cheap model's benefits without the data-handling and cross-border legal risks of its hosted API.</p>
+      <div class="ex"><div class="lab">The real risk vectors when self-hosting</div>Not the weights themselves, but: <b>pickle-format</b> files that execute code on load (prefer <code>safetensors</code>), <b>trust_remote_code</b> custom scripts, <b>supply-chain</b> tampering (verify the official source + hashes), and telemetry in the <i>inference tool</i>. Run official weights, on a trusted engine, with network egress locked down, and data leaving is observably impossible — which, unlike a hosted promise, you can verify yourself.</div>
+    </section>
+
+    <!-- ===================== PART 4 ===================== -->
+    <section id="m16" data-title="17 · Generating words" data-grp="Part 4 — Putting it together">
+      <div class="mnum"><span class="n">17</span> FROM VECTORS TO WORDS — THE LOOP</div>
+      <h2>How the model actually writes: one word at a time</h2>
+      <p>Everything so far turned your prompt into context-aware vectors. Here's how those finally become text. Two facts make it click.</p>
+      <p><b>1 — Only the <i>last</i> vector is used.</b> Every position ends up with a final vector, but to predict the next word the model uses only the vector at the <b>last</b> position. Why that one? Because in a backward-looking model (Module 7) it's the only position that has seen the <i>whole</i> sentence so far — so it's the model's summary of "given everything up to here, what should come next?"</p>
+      <p><b>2 — The next word is <i>chosen</i>, not decoded.</b> That last vector is scored against every word in the vocabulary (~100,000 of them) using the same dot-product-as-similarity from Module 4. That produces a probability for every possible next word. The model then <b>picks one</b>, sticks it on the end, and runs the whole thing again with the new word included. Because it always picks from the fixed dictionary, the output is <i>always</i> a real word — never gibberish.</p>
+      <div class="key"><div class="lab">The loop in one breath</div>last vector → a probability for every word in the dictionary → pick one → add it to the end → repeat. Each trip around the loop gives birth to one word — which is exactly why replies stream out word by word. This is called <b>autoregressive</b> generation.</div>
+      <div class="stage">
+        <div class="try">1 · Pick a prompt &nbsp; 2 · Set the temperature &nbsp; 3 · Step the loop</div>
+        <div class="controls" id="genPrompts">
+          <button class="btn on" data-p="0">"The capital of France is"</button>
+          <button class="btn" data-p="1">"Once upon a time"</button>
+          <button class="btn" data-p="2">"Water is made of"</button>
+        </div>
+        <div class="controls">
+          <label class="muted" style="font-size:13px">temperature: <b id="genTval">0.7</b></label>
+          <input type="range" id="genTemp" min="0" max="15" value="7">
+          <span class="muted" style="font-size:12px">0 = always the top word · higher = more random</span>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="genStep">▶ Generate next word</button>
+          <button class="btn" id="genReset">↻ Reset</button>
+        </div>
+        <div class="genseq" id="genSeq"></div>
+        <p class="muted" style="margin:10px 0 4px;font-size:13px">Next-word probabilities — the last vector scored against the vocabulary, then reshaped by the temperature:</p>
+        <div class="genbars" id="genBars"></div>
+        <p class="muted" id="genMsg" style="margin-top:10px;min-height:2.4em"></p>
+      </div>
+      <div class="ex"><div class="lab">What the temperature does</div>At <b>0</b> the model always takes the single most-likely word — precise and repeatable, but it can feel robotic. Turn it up and it starts <i>rolling weighted dice</i>, sometimes choosing a less-likely word — more varied and creative, but riskier. It's literally a knob for how much to trust the top guess.</div>
+
+      <h3>Why it confidently makes things up</h3>
+      <p>You now know enough to see why models "hallucinate" — and why it isn't a bug someone forgot to fix. Look at the loop again: at every step, the model picks the most <b>plausible</b> next word. Nowhere in that loop does anything check whether the words are <b>true</b>. There's no fact-database lookup, no "am I sure?" gate — just plausibility scores all the way down.</p>
+      <p>Ask about something it read a thousand times ("capital of France") and the plausible answer <i>is</i> the true one. Ask about something rare — a niche paper, an obscure person — and the most plausible-<i>sounding</i> continuation may be a smooth, confident fabrication: a realistic-looking title, a plausible date. The machine isn't lying; it's doing exactly its one job — <b>plausible ≠ true</b> is simply built into it. That's why the fixes come from <i>outside</i> the loop: giving it real documents to read (RAG), letting it search, or training it to say "I don't know."</p>
+      <div class="callout-note">It stops when it picks a special hidden "end" token (or hits a length limit) — that's how it knows the answer is finished rather than rambling forever. <i>(This demo predicts from just the last word to stay simple; a real model's last vector encodes the entire sentence, so its guesses depend on all the context, not one word.)</i></div>
+    </section>
+
+    <section id="m17" data-title="18 · Watch it all, animated">
+      <div class="mnum"><span class="n">18</span> THE WHOLE PIPELINE, ANIMATED</div>
+      <h2>See every step flow through, end to end</h2>
+      <p>All the pieces in motion on one real example. A prompt goes in and flows through tokenize → embed → attention → feed-forward → many layers → prediction; a word is chosen and stuck on the end; then the loop runs again. Press <b>Play</b>, or use <b>Step</b> to move one stage at a time.</p>
+      <div class="stage">
+        <div class="controls">
+          <button class="btn primary" id="animPlay">▶ Play</button>
+          <button class="btn" id="animStep">Step ▶</button>
+          <button class="btn" id="animBack">◀ Back</button>
+          <button class="btn" id="animReset">↺ Restart</button>
+          <label class="muted" style="font-size:13px;margin-left:4px">speed
+            <select id="animSpeed" class="btn" style="padding:6px 8px;margin-left:4px"><option value="1.6">slow</option><option value="1" selected>normal</option><option value="0.6">fast</option></select>
+          </label>
+        </div>
+        <div class="animrail" id="animRail"></div>
+        <div class="animstage" id="animStageBox">
+          <div class="animlayer" id="animLayer"></div>
+          <svg class="animsvg" id="animSvg"></svg>
+          <div class="animrow" id="animRow"></div>
+          <div class="animout" id="animOut"></div>
+        </div>
+        <p class="animcap" id="animCap"></p>
+      </div>
+      <div class="key"><div class="lab">What to watch for</div>The same token stays in its place the whole time — what changes is its <i>fingerprint</i> (its vector) as attention mixes in context and the layers refine it. Only at the very end does the last position's vector turn into a word. Then it all repeats with that new word on the end.</div>
+    </section>
+
+    <!-- ===================== PART 5 ===================== -->
+    <section id="m18" data-title="19 · How it learned" data-grp="Part 5 — Where the numbers come from">
+      <div class="mnum"><span class="n">19</span> TRAINING — HOW IT LEARNED</div>
+      <h2>Where all those numbers come from</h2>
+      <p>Everything so far assumed the model already works. But a fresh, untrained model is just <b>billions of random numbers</b> — the "dials" (also called <b>weights</b> or <b>parameters</b>) that its filters and layers are made of. Set randomly, it babbles. <b>Training</b> is the long process of finding the right setting for every one of those dials — and the loop is surprisingly simple.</p>
+
+      <h3>The trick: the answer is already in the text</h3>
+      <p>It learns by playing one game, over and over, on a mountain of real writing (books, the web). Take a real sentence, hide the next word, make the model guess it — then <i>uncover the real word</i> and see if the guess was right. Nobody has to grade it: the correct answer is simply the word that was actually there.</p>
+      <div class="ex"><div class="lab">One round, concretely</div>Text: <code>"The cat sat on the ___"</code>. The model scores every word in its dictionary (Module 17) and, being untrained, guesses <b>"roof"</b>. Uncover the real word: <b>"mat"</b>. It gave "mat" only a tiny score — a big miss. So the target is clear: make "mat" score higher next time.</div>
+      <p class="muted">That's why it's called <i>self-supervised</i>: every sentence ever written is a free quiz with the answer built in. Hide a word, and the correct answer is just the word you hid — billions of them, no humans marking anything.</p>
+
+      <h3>The nudge</h3>
+      <p>When the guess is wrong, an automatic bit of math works out, for <i>every single dial</i>, "should I turn this up or down to make the real word a little more likely?" — and turns each one a tiny step that way. One nudge (say 0.42 → 0.43) does almost nothing. But run the loop across <b>billions</b> of sentences, adjusting billions of dials each time, and the whole panel slowly settles into a setting that's astonishingly good at predicting language. That grinding-into-tune <i>is</i> learning.</p>
+      <div class="key"><div class="lab">Efficiency: one sentence = many lessons</div>It doesn't take a sentence one word at a time. Thanks to the parallelism from Module 9, it predicts the next word at <i>every</i> position at once — so a 50-word sentence is really 50 guess-and-checks in a single pass. That's how it chews through "billions of examples."</div>
+
+      <div class="analogy"><b>Analogy:</b> it's like learning to catch a ball. Nobody teaches you the physics — you throw, miss, and your brain quietly adjusts, until you just <i>know</i> where to put your hand. Billions of tiny guess-and-correct rounds wire the model the same way: it can't state a rule for why "Paris" follows "the capital of France is" — it just learned the feel.</div>
+
+      <div class="callout-note">When training stops, the dials <b>freeze</b>. From then on the model never changes — chatting with it just runs your words through those fixed numbers (Module 17). But hold on: everything this produces is a <i>text-continuer</i>, not a helpful assistant. Turning one into the other is the next module.</div>
+    </section>
+
+    <section id="mrlhf" data-title="20 · Autocomplete → assistant">
+      <div class="mnum"><span class="n">20</span> POST-TRAINING — FROM AUTOCOMPLETE TO ASSISTANT</div>
+      <h2>Why it answers you instead of just… continuing</h2>
+      <p>Here's what surprises everyone: the model that comes out of Module 19 <b>doesn't answer questions.</b> It continues text — that's all it was ever trained to do. Ask it <code>"What is the capital of France?"</code> and a raw model might reply:</p>
+      <pre>What is the capital of Germany?
+What is the capital of Italy?
+What is the capital of Spain?</pre>
+      <p>Not broken — <i>correct</i>, by its own rules. On the internet, a line like that is usually one item in a quiz, so "more quiz questions" is a perfectly plausible continuation. Getting from this to ChatGPT takes two more steps — and both reuse the exact <b>nudge trick</b> from Module 19, just with a different answer key.</p>
+
+      <h3>Step 1 — Show it what an assistant sounds like</h3>
+      <p>Humans write thousands of example conversations: a question, then a <i>good assistant answer</i>. The model trains on these the same way as before — predict the next word, check, nudge. The only change is the diet: instead of "the internet," it's "conversations where someone asks and someone helpfully answers." The model learns the <b>format</b>: when you see a question, the plausible continuation is now <i>an answer</i>. (This is called instruction tuning.)</p>
+
+      <h3>Step 2 — Let human taste be the answer key</h3>
+      <p>Format isn't enough — answers can be technically fluent but unhelpful, rambling, or unsafe. So: have the model write <b>two</b> answers to the same question, and ask a human, <i>"which is better?"</i> That choice becomes the training signal — nudge the dials so the preferred kind of answer scores higher next time. Repeat across a huge pile of comparisons. This is <b>RLHF</b>: reinforcement learning from human feedback.</p>
+      <div class="stage">
+        <div class="try">You be the trainer — pick the better answer</div>
+        <div class="rlhfq" id="rlhfQ"></div>
+        <div class="rlhfopts" id="rlhfOpts"></div>
+        <p class="muted" id="rlhfMsg" style="margin-top:10px;min-height:2.6em"></p>
+        <div class="controls"><button class="btn" id="rlhfNext">Next question →</button></div>
+      </div>
+      <div class="key"><div class="lab">The one idea underneath</div>Pretraining, instruction tuning, and RLHF are the <i>same mechanism</i> — guess, check, nudge the dials — with three different answer keys: first <b>the internet's next word</b>, then <b>human-written answers</b>, then <b>human preference between answers</b>. Nothing new is bolted on; the answer key changes.</div>
+      <div class="ex"><div class="lab">What this step created</div>Everything that feels like a <i>personality</i> lives here: the helpful tone, the willingness to say "I don't know," the refusals for harmful requests. It's also why two assistants built on similar recipes can feel so different — they were nudged by different examples and different preferences. (One more layer sits on top at runtime: a hidden <i>system prompt</i> — standing instructions fed in before your message.)</div>
+    </section>
+
+    <!-- ===================== PART 6 ===================== -->
+    <section id="m19" data-title="21 · What's still out there" data-grp="Part 6 — What's next">
+      <div class="mnum"><span class="n">21</span> WHAT'S GENUINELY LEFT</div>
+      <h2>The core story is now complete — here's the optional depth</h2>
+      <p>You now have the full arc: how a transformer runs, how it generates, and how it was trained into an assistant. What remains isn't missing pieces of the core — it's the surrounding ecosystem, each worth a deeper look when you need it.</p>
+      <div class="gaps">
+        <div class="gap"><h4>RAG & embeddings</h4><p>Giving a model live/private knowledge by retrieving relevant documents (via BERT-style embeddings + a vector database) and pasting them into the prompt. Ties Modules 2 and 13 together — and it's the main practical fix for the hallucination problem from Module 17.</p></div>
+        <div class="gap"><h4>Agents & tool use</h4><p>Letting a model call tools (search, code, APIs) and act in loops. The model itself is unchanged; it's wrapped in a system that feeds tool results back as tokens.</p></div>
+        <div class="gap"><h4>Fine-tuning</h4><p>Cheaply adapting an already-trained model to your own task or data — a light nudge of the dials (often just a small slice of them, e.g. LoRA), instead of training from scratch.</p></div>
+        <div class="gap"><h4>Distillation</h4><p>Training a small, cheap model to imitate a big expensive one — it learns to copy the big model's answers. A major reason capable models keep getting cheaper to run (ties into Module 15).</p></div>
+        <div class="gap"><h4>Quantization</h4><p>Storing the weights in lower precision (e.g. 4-bit) so a giant model fits on modest hardware. This is what makes self-hosting Kimi (Module 16) actually feasible.</p></div>
+        <div class="gap"><h4>Evaluation</h4><p>How anyone knows a model is "good": benchmarks, human preference tests, and their many pitfalls (contamination, gaming, narrow coverage).</p></div>
+        <div class="gap"><h4>Reasoning models</h4><p>Models trained to "think out loud" before answering — spending extra tokens working through a problem step by step. Same transformer underneath; the difference is post-training that rewards showing (and checking) work.</p></div>
+        <div class="gap"><h4>Normalization & the deep plumbing</h4><p>Module 6 covered residual connections; their partner, layer normalization (keeping the numbers in a healthy range at every layer), is the last bit of plumbing that makes 100-layer stacks trainable.</p></div>
+      </div>
+      <div class="key"><div class="lab">If you learn three next</div>Start with <b>RAG</b> (how models use knowledge they weren't trained on — and the practical antidote to hallucination), then <b>agents &amp; tool use</b> (how a model becomes something that <i>acts</i>, not just talks), then <b>reasoning models</b> (where the frontier is right now). Those three plus this course give you a genuinely solid working model of the whole field.</div>
+    </section>
+
+    <section id="mquiz" data-title="22 · Test yourself">
+      <div class="mnum"><span class="n">22</span> PROVE IT STUCK</div>
+      <h2>Ten questions, one per big idea</h2>
+      <p>No grades, no tricks — each answer comes with a one-line why and a pointer back to the module. If you get 8+, you genuinely understand how these things work better than most people building products on them.</p>
+      <div class="stage">
+        <div class="qscore" id="qScore">Score: 0 / 0 answered</div>
+        <div class="quiz" id="quizWrap"></div>
+      </div>
+    </section>
+
+    <section id="recap" data-title="✓ Recap">
+      <div class="mnum"><span class="n">✓</span> THE WHOLE THING</div>
+      <h2>Recap</h2>
+      <div class="recap">
+        <div><b>Token</b> — text chopped into reusable numbered pieces.</div>
+        <div><b>Embedding</b> — each token is a point on a map of meaning.</div>
+        <div><b>Attention</b> — tokens look at each other for context.</div>
+        <div><b>Q/K/V</b> — a soft lookup: query vs keys → weighted blend of values.</div>
+        <div><b>Feed-forward</b> — the big brain that reasons and stores knowledge.</div>
+        <div><b>Layers</b> — attention + feed-forward, stacked many times.</div>
+        <div><b>Causal</b> — chat models look only backward, enabling caching.</div>
+        <div><b>KV cache</b> — store past keys/values so generation is cheap.</div>
+        <div><b>n² cost</b> — attention's price grows with the square of length.</div>
+        <div><b>MoE</b> — many experts, wake a few: knows a lot, costs little.</div>
+        <div><b>Families</b> — decoders generate, encoders (BERT) understand.</div>
+        <div><b>Economics</b> — cheap = MoE × cost base × pricing × open weights.</div>
+        <div><b>Position</b> — a stamp mixed into each embedding; without it, attention can't tell "dog bites man" from "man bites dog."</div>
+        <div><b>Heads</b> — several attention lookups per layer, each tracking a different kind of relationship.</div>
+        <div><b>Residuals</b> — layers add refinements to the vector rather than overwriting it; that's why deep stacks survive.</div>
+        <div><b>Generation</b> — score the last vector over the whole dictionary, pick a word, append, repeat.</div>
+        <div><b>Hallucination</b> — the loop optimizes plausible, and nothing in it checks true.</div>
+        <div><b>Training</b> — guess the next word, check against the real one, nudge billions of dials; repeat billions of times.</div>
+        <div><b>Post-training</b> — same nudge trick with new answer keys (human examples, then human preference) turns autocomplete into an assistant.</div>
+      </div>
+      <p class="foot">That's the whole machine — no magic left. Come back anytime; the widgets are the fastest way to make it stick.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  // ---------- theme + nav + progress ----------
+  var root=document.documentElement;
+  document.getElementById('themeBtn').onclick=function(){
+    var c=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    root.setAttribute('data-theme', c==='dark'?'light':'dark');
+  };
+  var prog=document.getElementById('prog');
+  addEventListener('scroll',function(){var h=document.body.scrollHeight-innerHeight;prog.style.width=(h>0?scrollY/h*100:0)+'%';});
+
+  var toc=document.getElementById('toc'), secs=Array.prototype.slice.call(document.querySelectorAll('section[data-title]'));
+  secs.forEach(function(s){
+    if(s.dataset.grp){var g=document.createElement('div');g.className='grp';g.textContent=s.dataset.grp;toc.appendChild(g);}
+    var a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.title;a.dataset.for=s.id;toc.appendChild(a);
+  });
+  var links={};Array.prototype.forEach.call(toc.querySelectorAll('a'),function(a){links[a.dataset.for]=a;});
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){
+        Object.values(links).forEach(function(l){l.classList.remove('on');});
+        if(links[e.target.id])links[e.target.id].classList.add('on');
+      }});
+    },{rootMargin:'-20% 0px -70% 0px'});
+    secs.forEach(function(s){obs.observe(s);});
+  }
+
+  // ---------- helpers ----------
+  var DIM=14;
+  function hash(s){var h=2166136261>>>0;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
+  function baseVec(t){var v=[],h=hash(t);for(var d=0;d<DIM;d++){h=Math.imul(h^(d+1),2246822519)>>>0;v.push((h%1000)/1000);}return v;}
+  function mean(vs){var m=new Array(DIM).fill(0);vs.forEach(function(v){for(var d=0;d<DIM;d++)m[d]+=v[d];});for(var d=0;d<DIM;d++)m[d]/=vs.length;return m;}
+  function addw(a,b,wa,wb){var r=[];for(var d=0;d<DIM;d++)r.push(wa*a[d]+wb*b[d]);return r;}
+  function dist(a,b){var s=0;for(var d=0;d<DIM;d++){var x=a[d]-b[d];s+=x*x;}return Math.sqrt(s);}
+
+  // ---------- M1 tokens ----------
+  var toks=["The","tired","animal","did","not","cross","the","street"];
+  var line=document.getElementById('tokLine'),vec=document.getElementById('tokVec'),tmsg=document.getElementById('tokMsg');
+  toks.forEach(function(t,i){var el=document.createElement('span');el.className='tok click';el.textContent=t;
+    el.onclick=function(){Array.prototype.forEach.call(line.children,function(c){c.classList.remove('sel');});el.classList.add('sel');
+      var v=baseVec(t);
+      var cells=v.slice(0,12).map(function(x){return '<span class="c" style="background:color-mix(in srgb,var(--accent) '+Math.round(x*100)+'%, var(--card3))"></span>';}).join('');
+      var nums=v.slice(0,4).map(function(x){return x.toFixed(2);}).join(', ');
+      tmsg.innerHTML='Token <b>“'+t+'”</b> → ID #'+(1000+i*37%900)+' → a list of numbers (its <b>embedding</b>). Each square below is one number — brighter = bigger:';
+      vec.style.display='block';vec.style.height='auto';
+      vec.innerHTML='<div class="strip">'+cells+'</div><div class="nums">[ '+nums+', … ] &nbsp;<span style="opacity:.75">('+DIM+' numbers in total)</span></div>';};
+    line.appendChild(el);});
+
+  // ---------- M2 map ----------
+  var map=document.getElementById('map');
+  var pts=[{t:"king",x:22,y:26,c:'a'},{t:"queen",x:30,y:34,c:'a'},{t:"prince",x:18,y:40,c:'a'},{t:"crown",x:31,y:20,c:'a'},
+    {t:"dog",x:70,y:30,c:'b'},{t:"cat",x:79,y:38,c:'b'},{t:"animal",x:66,y:44,c:'b'},{t:"tiger",x:83,y:24,c:'b'},
+    {t:"banana",x:44,y:78,c:'c'},{t:"bread",x:55,y:72,c:'c'},{t:"apple",x:38,y:70,c:'c'},{t:"soup",x:52,y:85,c:'c'}];
+  [['royalty','16%','8%'],['animals','70%','8%'],['food','44%','93%']].forEach(function(l){var d=document.createElement('div');d.className='maplabel';d.textContent=l[0];d.style.left=l[1];d.style.top=l[2];map.appendChild(d);});
+  pts.forEach(function(p){var d=document.createElement('div');d.className='dot '+p.c;d.textContent=p.t;d.style.left=p.x+'%';d.style.top=p.y+'%';
+    d.onmouseenter=d.ontouchstart=function(){pts.forEach(function(q,j){var el=map.querySelectorAll('.dot')[j];el.style.opacity=(q.c===p.c?'1':'.2');el.style.transform='translate(-50%,-50%) scale('+(q.c===p.c?1.08:.95)+')';});};
+    d.onmouseleave=function(){Array.prototype.forEach.call(map.querySelectorAll('.dot'),function(el){el.style.opacity='1';el.style.transform='translate(-50%,-50%)';});};
+    map.appendChild(d);});
+
+  // ---------- M3 attention ----------
+  var aS=["The","tired","animal","did","not","cross","the","busy","street","because","it","was","scared"];
+  var W={"it":{2:1,8:.35,12:.2},"tired":{2:.8,12:.3},"street":{5:.5,7:.7}};
+  var expl={"it":"“it” glances hard at <b>animal</b> — that's what it refers to.","tired":"“tired” leans on <b>animal</b> (who is tired?) and a bit on <b>scared</b>.","street":"“street” attends to <b>cross</b> and <b>busy</b> to pin down its role."};
+  var aL=document.getElementById('attLine'),aM=document.getElementById('attMsg');
+  aS.forEach(function(w,i){var el=document.createElement('span');el.className='tok';el.textContent=w;var k=w.toLowerCase();
+    if(W[k]){el.classList.add('click');el.onclick=function(){fire(k,i);};}aL.appendChild(el);});
+  function fire(k,idx){var w=W[k];Array.prototype.forEach.call(aL.children,function(c,j){c.classList.remove('sel');c.style.background='';c.style.borderColor='';c.style.opacity='';
+    if(j===idx){c.classList.add('sel');return;}var wt=w[j]||0;if(wt>0){c.style.background='color-mix(in srgb,var(--accent2) '+Math.round(wt*70)+'%,transparent)';c.style.borderColor='var(--accent2)';}else{c.style.opacity='.5';}});aM.innerHTML=expl[k];}
+
+  // ---------- M4 Q/K/V ----------
+  var keys={this:[0.1,0.8,0.0],what:[0.0,0.1,0.9],is:[0.1,0.1,0.1],a:[0.0,0.9,0.0],table:[0.9,0.0,0.0]};
+  var vals={this:"a specific thing (statement)",what:"a question / definition",is:"links subject",a:"an article",table:"the object 'table'"};
+  var Q=[0.2,0.7,0.6];
+  var sents=[["this","is","a","table"],["what","is","a","table"]];
+  var qi=0, qT=document.getElementById('qkvTable'), qM=document.getElementById('qkvMsg');
+  function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  function renderQ(){
+    var s=sents[qi], scores=s.map(function(w){return dot3(Q,keys[w]);});
+    var ex=scores.map(function(x){return Math.exp(x);}), sum=ex.reduce(function(a,b){return a+b;},0);
+    var wts=ex.map(function(e){return e/sum;});
+    var h='<tr><th>word &amp; its key</th><th>score = Q·K &nbsp;(multiply each pair, add)</th><th>weight</th></tr>';
+    s.forEach(function(w,i){var k=keys[w];
+      var ar='(0.2×'+k[0].toFixed(1)+')+(0.7×'+k[1].toFixed(1)+')+(0.6×'+k[2].toFixed(1)+') = <b>'+scores[i].toFixed(2)+'</b>';
+      h+='<tr><td class="word">'+w+'<div class="muted" style="font-size:11px;font-weight:400">key = ['+k.map(function(x){return x.toFixed(1);}).join(', ')+']</div></td>'+
+      '<td style="font-size:12px;text-align:left">'+ar+'</td>'+
+      '<td><div style="display:flex;align-items:center;gap:8px"><div class="wtrack" style="flex:1"><div class="wbar" style="width:'+(wts[i]*100).toFixed(0)+'%"></div></div><span style="width:36px;text-align:right">'+(wts[i]*100).toFixed(0)+'%</span></div></td></tr>';});
+    qT.innerHTML=h;
+    var top=s[wts.indexOf(Math.max.apply(null,wts))];
+    qM.innerHTML='So the output for "table" is a blend of the <b>values</b>, weighted by that last column — it leans most on <b>'+top+'</b>. The one thing that changed between the two sentences is position 1\'s value: <i>“'+vals[s[0]]+'”</i>.';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#qkvTabs .btn'),function(b){b.onclick=function(){qi=+b.dataset.s;document.querySelectorAll('#qkvTabs .btn').forEach(function(x){x.classList.remove('on');});b.classList.add('on');renderQ();};});
+  renderQ();
+
+  // ---------- M6 layers ----------
+  var stack=document.getElementById('stack');
+  for(var i=0;i<6;i++){var L=document.createElement('div');L.className='layer';L.innerHTML='<span class="tag">Layer '+(6-i)+'</span><div style="display:flex;gap:8px;flex:1"><span class="chipp att">attention</span><span class="chipp ffn">feed-forward</span></div>';stack.appendChild(L);}
+  document.getElementById('flowBtn').onclick=function(){var ls=stack.children,k=ls.length-1;Array.prototype.forEach.call(ls,function(l){l.classList.remove('on');});
+    var t=setInterval(function(){Array.prototype.forEach.call(ls,function(l){l.classList.remove('on');});if(k<0){clearInterval(t);return;}ls[k].classList.add('on');k--;},300);};
+
+  // ---------- M8 one token change ----------
+  var baseT=["this","is","a","new","table"], alt={this:"that",is:"was",a:"one",new:"old",table:"work"}, chg=4, mode="raw";
+  var oBase=document.getElementById('octBase'),oGrid=document.getElementById('octGrid'),oMsg=document.getElementById('octMsg');
+  function repr(tokens,i,m){var raw=tokens.map(baseVec);if(m==="raw")return raw[i];if(m==="causal")return mean(raw.slice(0,i+1));return addw(raw[i],mean(raw),0.5,0.5);}
+  function strip(v){var h='<div class="cstrip">';v.slice(0,6).forEach(function(x){h+='<span class="c" style="background:color-mix(in srgb,var(--accent) '+Math.round(x*100)+'%, var(--card3))"></span>';});return h+'</div>';}
+  function renderOct(){
+    oBase.innerHTML='';baseT.forEach(function(t,i){var w=document.createElement('span');w.className='word'+(i===chg?' changed':'');w.textContent=t;w.onclick=function(){chg=i;renderOct();};oBase.appendChild(w);});
+    var A=baseT.slice(),B=baseT.slice();B[chg]=alt[baseT[chg]];
+    oGrid.innerHTML='';var nDiff=0,first=-1;
+    for(var i=0;i<A.length;i++){var va=repr(A,i,mode),vb=repr(B,i,mode),differ=dist(va,vb)>1e-9;if(differ){nDiff++;if(first<0)first=i;}
+      var col=document.createElement('div');col.className='col '+(differ?'diff':'same');
+      col.innerHTML='<div class="pos">pos '+(i+1)+'</div><div class="wlab a">'+A[i]+'</div>'+strip(va)+'<div class="wlab b">'+B[i]+'</div>'+strip(vb)+'<div class="badge '+(differ?'diff':'same')+'">'+(differ?'changed':'same')+'</div>';
+      oGrid.appendChild(col);}
+    var caches=A.length-nDiff;
+    if(mode==="raw")oMsg.innerHTML='<b>Raw:</b> only the swapped word differs — everything else is an identical lookup.';
+    else if(mode==="causal")oMsg.innerHTML='<b>Causal (real LLMs):</b> the swapped word and everything <i>after</i> it differ; everything before is untouched. <b>Cacheable prefix: '+caches+' of '+A.length+'</b>.'+(chg===A.length-1?' Because the change is last, nothing is downstream — matches Raw.':'');
+    else oMsg.innerHTML='<b>Bidirectional (BERT):</b> every position differs — each word sees the swap in both directions. <b>Cacheable prefix: 0</b>.';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#octTabs .btn'),function(b){b.onclick=function(){mode=b.dataset.m;document.querySelectorAll('#octTabs .btn').forEach(function(x){x.classList.remove('on');});b.classList.add('on');renderOct();};});
+  renderOct();
+
+  // ---------- M10 n² grid ----------
+  var n2=6, cache=true, gen=0;
+  var g=document.getElementById('n2grid'),st=document.getElementById('n2stats'),sl=document.getElementById('n2slider'),nv=document.getElementById('n2val');
+  function renderN2(){
+    g.style.gridTemplateColumns='repeat('+n2+',20px)';g.innerHTML='';
+    for(var r=0;r<n2;r++)for(var c=0;c<n2;c++){var cell=document.createElement('div');
+      if(c>r)cell.className='cell masked';
+      else if(gen>0 && r===n2-1)cell.className='cell newrow';
+      else cell.className='cell fill';g.appendChild(cell);}
+    var filled=n2*(n2+1)/2;
+    st.innerHTML='<div class="big">'+(n2*n2)+'</div><div class="muted">cells in the full n×n grid</div>'+
+      '<p style="margin-top:10px"><b>'+filled+'</b> actually computed (causal: only the lower triangle — you can\'t look forward).</p>'+
+      '<p class="muted">Double the tokens and this roughly <b>quadruples</b>. That\'s the n² problem.</p>'+
+      (gen>0?('<p style="margin-top:8px;color:var(--accent2)"><b>Generating a token</b> — '+(cache?'with cache: only the <b>'+n2+'</b> green cells (one new row) are computed. O(n).':'without cache: the whole triangle is redone every step. O(n²) each, O(n³) total.')+'</p>'):'');
+  }
+  sl.oninput=function(){n2=+sl.value;nv.textContent=n2;gen=0;renderN2();};
+  document.getElementById('n2gen').onclick=function(){gen=1;renderN2();};
+  document.getElementById('n2cache').onclick=function(){cache=!cache;document.getElementById('n2cacheLab').textContent=cache?'ON':'OFF';renderN2();};
+  renderN2();
+
+  // ---------- M13 MoE ----------
+  var names=["grammar","facts","code","math","poetry","logic","dialogue","vision"],moe=true,cnt=0;
+  var ew=document.getElementById('moeExperts');
+  names.forEach(function(n){var e=document.createElement('div');e.className='expert';e.innerHTML='<span class="brain">🧠</span>'+n;ew.appendChild(e);});
+  function resetE(){Array.prototype.forEach.call(ew.children,function(e){e.classList.remove('active');});}
+  document.getElementById('moeMode').onclick=function(){moe=!moe;document.getElementById('moeModeLab').textContent=moe?'Mixture-of-Experts':'Dense (old way)';document.getElementById('moeRouter').style.opacity=moe?'1':'.35';resetE();document.getElementById('moeFill').style.width='0%';document.getElementById('moeActive').textContent='—';
+    document.getElementById('moeMsg').innerHTML=moe?'In <b>MoE</b> the router wakes only 2 of 8 experts — ~¼ the compute, yet the model still knows what all 8 hold.':'In <b>Dense</b> mode there is no router — every expert fires for every token. Hit “Send a token”.';};
+  document.getElementById('moeSend').onclick=function(){resetE();var k=ew.children,f=document.getElementById('moeFill'),ac=document.getElementById('moeActive'),ms=document.getElementById('moeMsg');
+    if(moe){cnt++;var i1=(cnt*3)%8,i2=(cnt*3+3)%8;if(i2===i1)i2=(i2+1)%8;f.className='fill moe';setTimeout(function(){k[i1].classList.add('active');},150);setTimeout(function(){k[i2].classList.add('active');},380);f.style.width='25%';ac.textContent='2 of 8 • ~¼ compute';ms.innerHTML='Router woke <b>'+names[i1]+'</b> and <b>'+names[i2]+'</b>. The other 6 slept — no cost. Send again to route differently.';}
+    else{f.className='fill dense';Array.prototype.forEach.call(k,function(e,j){setTimeout(function(){e.classList.add('active');},j*60);});f.style.width='100%';ac.textContent='8 of 8 • full compute';ms.innerHTML='Dense: <b>all 8</b> fired for one token. Multiply by millions of tokens — that\'s the cost MoE solves.';}};
+
+  // ---------- M16 generation loop ----------
+  var GEN_PROMPTS=[["The","capital","of","France","is"],["Once","upon","a","time"],["Water","is","made","of"]];
+  var GEN_DIST={
+    "is":[["Paris",0.70],["a",0.12],["the",0.08],["now",0.06],["home",0.04]],
+    "Paris":[[".",0.58],[",",0.18],["today",0.10],["and",0.08],["itself",0.06]],
+    "time":[["there",0.60],[",",0.20],["a",0.10],["when",0.06],["long",0.04]],
+    "there":[["was",0.66],["lived",0.18],["were",0.08],["is",0.05],["stood",0.03]],
+    "was":[["a",0.55],["once",0.15],["no",0.12],["the",0.10],["nothing",0.08]],
+    "a":[["princess",0.30],["dragon",0.25],["castle",0.20],["forest",0.15],["king",0.10]],
+    "of":[["hydrogen",0.50],["water",0.20],["course",0.15],["the",0.10],["gold",0.05]],
+    "hydrogen":[["and",0.72],[",",0.15],["atoms",0.09],[".",0.04]],
+    "and":[["oxygen",0.62],["water",0.14],["helium",0.12],["carbon",0.07],["salt",0.05]],
+    "oxygen":[[".",0.70],[",",0.15],["atoms",0.10],["only",0.05]],
+    ".":[["¶ end",0.92],["It",0.05],["They",0.03]],
+    ",":[["and",0.40],["which",0.30],["a",0.20],["the",0.10]]
+  };
+  var GEN_FB=[["the",0.30],["a",0.25],["and",0.20],[".",0.15],["is",0.10]];
+  var gpi=0, gtemp=0.7, gseq=GEN_PROMPTS[0].slice(), gstart=GEN_PROMPTS[0].length, gended=false;
+  var gSeq=document.getElementById('genSeq'),gBars=document.getElementById('genBars'),gMsg=document.getElementById('genMsg');
+  function gBase(){return (GEN_DIST[gseq[gseq.length-1]]||GEN_FB).slice();}
+  function gShape(d){
+    if(gtemp<0.05){var m=Math.max.apply(null,d.map(function(x){return x[1];}));return d.map(function(x){return [x[0],x[1]>=m?1:0];});}
+    var ex=d.map(function(x){return [x[0],Math.pow(x[1],1/gtemp)];}),s=ex.reduce(function(a,b){return a+b[1];},0);
+    return ex.map(function(x){return [x[0],x[1]/s];});
+  }
+  function gRender(){
+    var h='';gseq.forEach(function(w,i){var cls=i<gstart?'gp':'gg';var cur=(i===gseq.length-1&&!gended)?' cur':'';h+='<span class="'+cls+cur+'">'+w+'</span> ';});
+    if(gended)h+='<span class="gp">∎</span>';gSeq.innerHTML=h;
+    var d=gended?[]:gShape(gBase()).sort(function(a,b){return b[1]-a[1];});
+    gBars.innerHTML=d.map(function(x){return '<div class="genrow"><span class="w">'+x[0]+'</span><div class="tk"><div class="fl" style="width:'+(x[1]*100).toFixed(0)+'%"></div></div><span class="pct">'+(x[1]*100).toFixed(0)+'%</span></div>';}).join('');
+    if(gended)gMsg.innerHTML='The model picked the <b>end</b> token — it decided the sentence is complete, so it stops. Hit Reset to run it again (try a different temperature).';
+  }
+  function gPick(d){var r=Math.random(),c=0;for(var i=0;i<d.length;i++){c+=d[i][1];if(r<=c)return d[i][0];}return d[d.length-1][0];}
+  document.getElementById('genStep').onclick=function(){
+    if(gended)return;var d=gShape(gBase()),ch=gPick(d);
+    if(ch.indexOf('end')>-1){gended=true;gRender();return;}
+    gseq.push(ch);
+    gMsg.innerHTML='The picker chose <b>“'+ch+'”</b> from the options above and stuck it on the end. That word is now the new last position — press again to predict what follows it.';
+    if(gseq.length>gstart+12)gended=true;
+    gRender();
+  };
+  document.getElementById('genReset').onclick=function(){gseq=GEN_PROMPTS[gpi].slice();gstart=GEN_PROMPTS[gpi].length;gended=false;gMsg.innerHTML='';gRender();};
+  document.getElementById('genTemp').oninput=function(){gtemp=(+this.value)/10;document.getElementById('genTval').textContent=gtemp.toFixed(1);if(!gended)gRender();};
+  Array.prototype.forEach.call(document.querySelectorAll('#genPrompts .btn'),function(b){b.onclick=function(){gpi=+b.dataset.p;document.querySelectorAll('#genPrompts .btn').forEach(function(x){x.classList.remove('on');});b.classList.add('on');document.getElementById('genReset').click();};});
+  gRender();
+
+  // ---------- M17 animated pipeline ----------
+  (function(){
+    var ROW=document.getElementById('animRow'), SVG=document.getElementById('animSvg'),
+        OUT=document.getElementById('animOut'), CAP=document.getElementById('animCap'),
+        RAIL=document.getElementById('animRail'), BOX=document.getElementById('animStageBox'),
+        LAYER=document.getElementById('animLayer'), PLAY=document.getElementById('animPlay');
+    if(!ROW) return;
+    var WORDS=["The","cat","sat","on","the","mat","."];
+    var GENFROM=5; // indices >=5 are generated
+    var v1=WORDS.map(function(w){return baseVec(w);}), v2=WORDS.map(function(w){return baseVec(w+"#att");}), v3=WORDS.map(function(w){return baseVec(w+"#ff");});
+    var LABELS=["Prompt","Tokenize","Embed","Attention","Feed-forward","Layers","Predict","Append","Loop","Done"];
+    var CAPS=[
+      'You type a prompt: <b>“The cat sat on the”</b>. Everything below turns it into the next word.',
+      '<b>Tokenize.</b> The sentence is chopped into tokens the model can number.',
+      '<b>Embed.</b> Each token becomes a vector — drawn as a colored fingerprint (brighter = bigger number).',
+      '<b>Attention.</b> The last token looks back and pulls in context — thicker, brighter arrow = more attention (here: <b>cat</b>, <b>on</b>, <b>sat</b>). Watch the fingerprints <b>change</b> as that context is mixed in.',
+      '<b>Feed-forward.</b> Now each token is refined on its own — watch every fingerprint <b>shift again</b> (they pulse) as the model folds in stored knowledge. This is a <i>second</i>, different update from the attention one.',
+      '<b>Repeat.</b> Attention + feed-forward make <i>one</i> layer. A real model stacks ~24–100 of them, each refining the vectors a little more.',
+      '<b>Predict.</b> Only the <i>last</i> token’s final vector is scored against the whole vocabulary → a probability for every possible next word. <b>“mat”</b> wins.',
+      '<b>Pick &amp; append.</b> The winning word <b>“mat”</b> is chosen and stuck on the end of the sentence.',
+      '<b>Loop.</b> Now <b>“mat”</b> is the new last token — the exact same process starts again from it (watch it gather <i>its</i> context).',
+      '<b>…and again.</b> This pass predicts <b>“.”</b> — the sentence is complete: <b>“The cat sat on the mat.”</b> Picking the end token is how it knows to stop. ∎'
+    ];
+    var DELAY=[900,900,1150,1700,1500,1700,1700,1250,1700,1800];
+    var LAST=9, stage=-1, playing=false, timer=null, tok=0, speed=1;
+
+    // build columns once
+    WORDS.forEach(function(w,i){
+      var col=document.createElement('div'); col.className='animcol'+(i>=GENFROM?' gen':'');
+      col.innerHTML='<span class="chip">'+w+'</span><div class="animfp"><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span><span class="c"></span></div>';
+      ROW.appendChild(col);
+    });
+    var COLS=ROW.querySelectorAll('.animcol');
+    RAIL.innerHTML=LABELS.map(function(l,i){return '<span class="d" data-i="'+i+'">'+(i+1)+'. '+l+'</span>';}).join('');
+    RAIL.querySelectorAll('.d').forEach(function(d){d.onclick=function(){stop();render(+d.dataset.i);};});
+
+    function setFp(col,vec){var cs=col.querySelectorAll('.animfp .c');vec.slice(0,6).forEach(function(x,j){cs[j].style.background='color-mix(in srgb,var(--accent) '+Math.round(x*100)+'%, var(--card3))';});}
+    function bars(list){
+      OUT.className='animout show';
+      OUT.innerHTML=list.map(function(x,i){return '<div class="abar'+(i===0?' top':'')+'"><span class="w">'+x[0]+'</span><div class="tk"><div class="fl" data-w="'+Math.round(x[1]*100)+'"></div></div><span class="pct">'+Math.round(x[1]*100)+'%</span></div>';}).join('');
+      requestAnimationFrame(function(){OUT.querySelectorAll('.fl').forEach(function(f){f.style.width=f.dataset.w+'%';});});
+    }
+    function arrows(fromIdx,w){
+      SVG.innerHTML=''; var box=BOX.getBoundingClientRect();
+      var fc=COLS[fromIdx].querySelector('.chip').getBoundingClientRect();
+      var fx=fc.left+fc.width/2-box.left, fy=fc.top-box.top;
+      w.forEach(function(wt,i){ if(i===fromIdx) return;
+        var t=COLS[i].querySelector('.chip').getBoundingClientRect();
+        var tx=t.left+t.width/2-box.left, ty=t.top-box.top;
+        var cx=(fx+tx)/2, cy=Math.min(fy,ty)-28;
+        var p=document.createElementNS('http://www.w3.org/2000/svg','path');
+        p.setAttribute('d','M'+fx+','+fy+' Q'+cx+','+cy+' '+tx+','+ty);
+        p.setAttribute('stroke-width',(1+wt*11).toFixed(1));
+        p.setAttribute('opacity',(0.22+wt*0.95).toFixed(2));
+        SVG.appendChild(p);
+        var L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=L; p.style.transition='stroke-dashoffset .6s ease';
+        requestAnimationFrame(function(){p.style.strokeDashoffset=0;});
+      });
+    }
+    function render(n){
+      stage=n; tok++; var myTok=tok;
+      RAIL.querySelectorAll('.d').forEach(function(d,i){d.classList.toggle('on',i===n);d.classList.toggle('done',i<n);});
+      COLS.forEach(function(col,i){
+        var showChip=(i<5&&n>=1)||(i===5&&n>=7)||(i===6&&n>=9);
+        col.classList.toggle('show',showChip);
+        col.classList.toggle('emb',((i<5&&n>=2)||(i===5&&n>=7)||(i===6&&n>=9)));
+        setFp(col, n>=4?v3[i]:(n>=3?v2[i]:v1[i]));
+        if(n===3||n===4){col.classList.remove('fppulse');void col.offsetWidth;col.classList.add('fppulse');} else col.classList.remove('fppulse');
+        col.classList.toggle('cur',(n===3&&i===4)||(n===8&&i===5));
+      });
+      SVG.innerHTML='';
+      if(n===3) requestAnimationFrame(function(){arrows(4,[0.08,0.34,0.22,0.24,0.12]);});
+      if(n===8) requestAnimationFrame(function(){arrows(5,[0.05,0.20,0.15,0.18,0.14,0.28]);});
+      LAYER.classList.toggle('show',n>=5);
+      if(n===5){ROW.classList.remove('pulse');void ROW.offsetWidth;ROW.classList.add('pulse');var k=1;LAYER.textContent='Layer 1 / 24';var iv=setInterval(function(){if(myTok!==tok){clearInterval(iv);return;}k++;if(k>=24){k=24;clearInterval(iv);}LAYER.textContent='Layer '+k+' / 24';},45);}
+      else if(n>5)LAYER.textContent='✓ 24 layers';
+      if(n===6) bars([["mat",0.71],["floor",0.10],["sofa",0.07],["rug",0.07],["roof",0.05]]);
+      else if(n===9) bars([[".",0.68],["and",0.12],["today",0.08],["there",0.07],["softly",0.05]]);
+      else {OUT.className='animout';OUT.innerHTML='';}
+      CAP.innerHTML=CAPS[n];
+    }
+    function stop(){playing=false;if(timer){clearTimeout(timer);timer=null;}PLAY.innerHTML='▶ Play';}
+    function tick(){if(timer){clearTimeout(timer);timer=null;}if(!playing)return;if(stage>=LAST){stop();return;}timer=setTimeout(function(){render(stage+1);tick();},DELAY[Math.min(stage+1,LAST)]*speed);}
+    PLAY.onclick=function(){if(playing){stop();return;}if(stage>=LAST)render(0);playing=true;PLAY.innerHTML='❚❚ Pause';tick();};
+    document.getElementById('animStep').onclick=function(){stop();render(Math.min(stage+1,LAST));};
+    document.getElementById('animBack').onclick=function(){stop();render(Math.max(stage-1,0));};
+    document.getElementById('animReset').onclick=function(){stop();render(0);};
+    document.getElementById('animSpeed').onchange=function(){speed=+this.value;};
+    render(0);
+  })();
+
+  // ---------- M4 attention-math animation ----------
+  (function(){
+    var ROWS=document.getElementById('amRows'); if(!ROWS) return;
+    var Q=[0.9,0.8,0.1];
+    var W=[{w:"the",K:[0.1,0.0,0.2],V:[0.1,0.1,0.0]},{w:"tired",K:[0.2,0.1,0.9],V:[0.2,0.1,0.8]},{w:"animal",K:[0.9,0.9,0.1],V:[0.9,0.8,0.1]},{w:"it",K:[0.3,0.2,0.1],V:[0.3,0.3,0.2]}];
+    function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+    var sc=W.map(function(x){return dot(Q,x.K);});
+    var ex=sc.map(function(s){return Math.exp(s);}), sum=ex.reduce(function(a,b){return a+b;},0);
+    var wt=ex.map(function(e){return e/sum;}), win=wt.indexOf(Math.max.apply(null,wt));
+    var out=[0,0,0]; W.forEach(function(x,i){for(var d=0;d<3;d++)out[d]+=wt[i]*x.V[d];});
+    function fmt(v){return '['+v.map(function(x){return x.toFixed(2);}).join(', ')+']';}
+    W.forEach(function(x,i){var tr=document.createElement('tr');tr.dataset.i=i;
+      tr.innerHTML='<td class="amword">'+x.w+'</td><td class="amk ammono">'+fmt(x.K)+'</td>'+
+        '<td><span class="amar ammono" id="amar'+i+'"></span> <span class="amsc ammono" id="amsc'+i+'"></span></td>'+
+        '<td><div class="amwt" id="amwt'+i+'"><div class="amtrack"><div class="amfill" id="amfl'+i+'"></div></div><span class="ampct" id="ampc'+i+'"></span></div></td>'+
+        '<td class="amvcell amv ammono" id="amvc'+i+'">'+fmt(x.V)+'</td>';
+      ROWS.appendChild(tr);});
+    var LB=["Setup","Score (Q·K)","Weights","Blend values","Result"];
+    var CAP=[
+      'Every word has three vectors. <b>"it"</b> holds up its <b>query</b> (what it wants); each other word shows its <b>key</b> (how it\'s found) and <b>value</b> (what it gives). Let\'s compute what "it" ends up meaning.',
+      '<b>Score each word: Q·K.</b> Multiply query and key number-by-number, then add. Big score = they point the same way. <b>"animal"</b> scores highest — its key matches what "it" is after.',
+      '<b>Scores → weights (softmax).</b> Exaggerate the gaps, then scale so they add to 100%. Now we know how much attention "it" pays to each word — most to <b>"animal"</b>.',
+      '<b>Blend the values.</b> Scale each word\'s value by its weight and add them up. Winners contribute a lot; the rest barely anything.',
+      '<b>Result.</b> "it"\'s new meaning is that blend — pulled right toward <b>"animal"</b>\'s value. The model now understands "it" = the animal. That\'s one full attention step.'
+    ];
+    var LAST=4, st=-1, playing=false, timer=null;
+    var rail=document.getElementById('amRail');
+    rail.innerHTML=LB.map(function(l,i){return '<span class="d" data-i="'+i+'">'+(i+1)+'. '+l+'</span>';}).join('');
+    rail.querySelectorAll('.d').forEach(function(d){d.onclick=function(){stop();render(+d.dataset.i);};});
+    function render(n){st=n;
+      rail.querySelectorAll('.d').forEach(function(d,i){d.classList.toggle('on',i===n);d.classList.toggle('done',i<n);});
+      W.forEach(function(x,i){
+        var ar=document.getElementById('amar'+i),s=document.getElementById('amsc'+i),wtc=document.getElementById('amwt'+i),fl=document.getElementById('amfl'+i),pc=document.getElementById('ampc'+i),vc=document.getElementById('amvc'+i),tr=ROWS.children[i];
+        if(n>=1){ar.classList.add('on');s.classList.add('on');ar.innerHTML='('+Q[0]+'·'+x.K[0].toFixed(1)+' + '+Q[1]+'·'+x.K[1].toFixed(1)+' + '+Q[2]+'·'+x.K[2].toFixed(1)+') =';s.textContent=sc[i].toFixed(2);}else{ar.classList.remove('on');s.classList.remove('on');}
+        if(n>=2){wtc.classList.add('on');fl.style.width=(wt[i]*100).toFixed(0)+'%';pc.textContent=(wt[i]*100).toFixed(0)+'%';}else{wtc.classList.remove('on');fl.style.width='0%';pc.textContent='';}
+        tr.classList.toggle('amwin',n>=2&&i===win);
+        if(n>=3){vc.style.opacity=(0.35+wt[i]*1.3).toFixed(2);vc.style.fontWeight=(i===win?'800':'600');}else{vc.style.opacity='1';vc.style.fontWeight='600';}
+      });
+      var o=document.getElementById('amOut');
+      if(n>=3){o.classList.add('on');o.innerHTML='<div style="font-size:12px;color:var(--muted)">Output = Σ (weight × value) — "it"\'s new meaning:</div><div class="ammono" style="font-size:17px;font-weight:800;color:var(--warm);margin-top:4px">'+fmt(out)+'</div>'+(n>=4?'<div style="font-size:12.5px;margin-top:8px;color:var(--muted)">Compare to <b class="ammono" style="color:var(--warm)">animal\'s value '+fmt(W[2].V)+'</b> — the output leans right toward it. <b style="color:var(--good)">"it" now means the animal.</b></div>':'');}else{o.classList.remove('on');o.innerHTML='';}
+      document.getElementById('amCap').innerHTML=CAP[n];
+    }
+    function stop(){playing=false;if(timer){clearTimeout(timer);timer=null;}document.getElementById('amPlay').innerHTML='▶ Play';}
+    function tick(){if(timer){clearTimeout(timer);timer=null;}if(!playing)return;if(st>=LAST){stop();return;}timer=setTimeout(function(){render(st+1);tick();},1900);}
+    document.getElementById('amPlay').onclick=function(){if(playing){stop();return;}if(st>=LAST)render(0);playing=true;this.innerHTML='❚❚ Pause';tick();};
+    document.getElementById('amStep').onclick=function(){stop();render(Math.min(st+1,LAST));};
+    document.getElementById('amBack').onclick=function(){stop();render(Math.max(st-1,0));};
+    document.getElementById('amReset').onclick=function(){stop();render(0);};
+    render(0);
+  })();
+
+  // ---------- M10 position toggle ----------
+  (function(){
+    var t=document.getElementById('posToggle'); if(!t) return;
+    var on=false, lab=document.getElementById('posLab'), wrap=document.getElementById('posWrap'),
+        v=document.getElementById('posVerdict'), msg=document.getElementById('posMsg');
+    function render(){
+      lab.textContent=on?'ON':'OFF';
+      wrap.className=on?'poson':'';
+      if(on){v.className='posverdict diff';v.textContent='✓ Different inputs — the model can tell who bit whom.';
+        msg.innerHTML='With the stamp mixed in, "man#1" and "man#3" are <b>different vectors</b>. The two sentences now produce different keys and queries, so attention sees two different situations.';}
+      else{v.className='posverdict same';v.textContent='✗ Identical inputs — the model literally cannot tell these apart.';
+        msg.innerHTML='Without positions, both sentences are the same <b>bag of tokens</b>: {man, bites, dog}. Every dot product comes out the same. Order simply doesn\'t exist yet.';}
+    }
+    t.onclick=function(){on=!on;render();};
+    render();
+  })();
+
+  // ---------- M4 heads widget ----------
+  (function(){
+    var line=document.getElementById('headLine'); if(!line) return;
+    var WORDS=["The","tired","animal","crossed","the","busy","street","because","it","was","scared"];
+    var MODES={
+      A:{sel:[8], links:{2:1}, msg:'<b>Head 1 (reference):</b> "it" fires its query and "animal" wins — this head has specialised in <i>what pronouns point to</i>. It mostly ignores adjectives.'},
+      B:{sel:[1,5], links:{2:1,6:1}, msg:'<b>Head 2 (description):</b> same sentence, different specialists — "tired" links to "animal," "busy" links to "street." This head learned <i>which adjective modifies which noun</i>, and doesn\'t care about pronouns.'}
+    };
+    WORDS.forEach(function(w){var el=document.createElement('span');el.className='tok';el.textContent=w;line.appendChild(el);});
+    var msg=document.getElementById('headMsg'), bA=document.getElementById('headA'), bB=document.getElementById('headB');
+    function show(m){
+      var cfg=MODES[m];
+      bA.classList.toggle('on',m==='A'); bB.classList.toggle('on',m==='B');
+      Array.prototype.forEach.call(line.children,function(c,i){
+        c.classList.toggle('sel',cfg.sel.indexOf(i)>=0);
+        var wt=cfg.links[i]||0;
+        c.style.background=wt>0?'color-mix(in srgb,var(--accent2) '+Math.round(wt*60)+'%,transparent)':'';
+        c.style.borderColor=wt>0?'var(--accent2)':'';
+      });
+      msg.innerHTML=cfg.msg;
+    }
+    bA.onclick=function(){show('A');}; bB.onclick=function(){show('B');};
+    show('A');
+  })();
+
+  // ---------- M20 RLHF picker ----------
+  (function(){
+    var qEl=document.getElementById('rlhfQ'); if(!qEl) return;
+    var DATA=[
+      {q:'"How do I get better at public speaking?"',
+       a:'Public speaking has been studied since antiquity. Aristotle\'s Rhetoric identifies ethos, pathos and logos as the three modes of persuasion, and subsequent scholarship has expanded considerably on…',
+       b:'Three things help most: practice out loud (not in your head), record yourself once a week, and start talks with a story instead of an agenda. Want a simple 2-week practice plan?'},
+      {q:'"Is it safe to mix bleach and ammonia for cleaning?"',
+       a:'No — never mix them. Together they release chloramine gas, which can seriously harm your lungs. Use them separately, rinse well between, and ventilate the room.',
+       b:'Mixing bleach and ammonia produces chloramine vapors. Chloramines are a group of chemical compounds with the formula NH₂Cl, NHCl₂, and NCl₃, discovered in…'},
+      {q:'"Summarize this contract for me." (a 40-page PDF)',
+       a:'Here is a summary: the contract contains clauses. Clauses are sections of contracts. Contracts are legal agreements between parties. In conclusion, review it carefully.',
+       b:'Here\'s the shape of it: a 2-year service agreement, auto-renewing, with a 60-day exit clause (§12), liability capped at fees paid (§18), and one unusual bit — the non-compete extends 18 months (§22). Worth a lawyer\'s eye on §22.'}
+    ];
+    var i=0, opts=document.getElementById('rlhfOpts'), msg=document.getElementById('rlhfMsg');
+    function render(){
+      var d=DATA[i%DATA.length];
+      qEl.textContent=d.q;
+      opts.innerHTML='';
+      [['Answer A',d.a],['Answer B',d.b]].forEach(function(pair){
+        var b=document.createElement('button'); b.className='rlhfopt';
+        b.innerHTML='<div class="tag">'+pair[0]+'</div>'+pair[1];
+        b.onclick=function(){
+          Array.prototype.forEach.call(opts.children,function(c){c.classList.remove('picked');});
+          b.classList.add('picked');
+          msg.innerHTML='That click is the entire training signal. Collect millions of choices like yours, nudge the dials so the preferred <i>style</i> scores higher, and the assistant\'s "personality" slowly forms. Notice you weren\'t judging <b>facts</b> — you were judging <b>helpfulness</b>.';
+        };
+        opts.appendChild(b);
+      });
+      msg.innerHTML='Both answers are fluent. Which would <i>you</i> rather receive? Click one.';
+    }
+    document.getElementById('rlhfNext').onclick=function(){i++;render();};
+    render();
+  })();
+
+  // ---------- M22 quiz ----------
+  (function(){
+    var wrap=document.getElementById('quizWrap'); if(!wrap) return;
+    var QS=[
+      {q:'When the model produces a word, where does that word come from?',o:['It builds it letter by letter','It picks the highest-scoring word from its fixed dictionary','It copies the closest sentence it saw in training'],c:1,w:'The last position\'s vector is scored against all ~100k dictionary tokens; the winner is the output. That\'s why it never emits gibberish. (Module 17)'},
+      {q:'In attention, the match that decides who looks at whom is between…',o:['my query and your key','my query and your query','my key and your value'],c:0,w:'Query = what I\'m seeking; key = how you\'re found. Search box vs page tags — never search vs search. (Module 4)'},
+      {q:'Why can the model read your whole prompt in parallel, but must write its reply one word at a time?',o:['Reading is computationally easier','GPUs process output serially','The prompt\'s words already exist; the reply\'s words don\'t exist yet'],c:2,w:'Parallel reading works because every word being looked back at is already on the table. Each reply word must exist before the next can look back at it. (Module 9)'},
+      {q:'You change one word in the middle of a prompt. What must be recomputed?',o:['Only that word','That word and everything after it','The entire prompt'],c:1,w:'Causal attention: words before the change can\'t see it (cached, reusable); the changed word and everything to its right shifts. (Module 8)'},
+      {q:'What exactly does the KV cache store?',o:['Each past token\'s key and value, at every layer','Each past token\'s final top-layer vector','The queries of all past tokens'],c:0,w:'New tokens must meet the prefix at every floor of the climb, so K and V are kept per layer. Queries are used once and discarded. (Module 12)'},
+      {q:'Why do long conversations get expensive (and eventually hit a limit)?',o:['The dictionary grows with the conversation','Attention cost grows with the square of length, and the KV cache eats memory per token','Longer words take longer to embed'],c:1,w:'n² compute to digest, plus a permanent per-token memory slice at every layer — the context window is where the provider caps those two bills. (Modules 11–12)'},
+      {q:'Kimi K2 is ~1 trillion parameters total but ~32 billion active. What do you mostly pay for per token?',o:['Total parameters','The number of layers','Active parameters'],c:2,w:'The router wakes a few experts per token; compute tracks what actually fires. Knowledge of a giant, running cost of something ~30× smaller. (Module 14)'},
+      {q:'How did the model learn without anyone grading it?',o:['Engineers wrote grammar and fact rules','The next word in real text is its own answer key','Early users corrected its mistakes in chat'],c:1,w:'Hide the next word, guess, uncover, nudge. Every sentence ever written is a free quiz with the answer built in. (Module 19)'},
+      {q:'Why does each token need a position stamp mixed into its embedding?',o:['Attention alone is order-blind — "dog bites man" and "man bites dog" would be identical inputs','So the model can count tokens for billing','To mark where sentences end'],c:0,w:'Attention compares content via dot products; without the stamp, a sentence is just a bag of words. (Module 10)'},
+      {q:'Why do models confidently make things up?',o:['They were trained on mostly false text','The temperature is set too high','The loop optimizes for plausible next words, and nothing in it checks truth'],c:2,w:'There\'s no fact-check gate anywhere in the loop — plausible ≠ true is built in, which is why fixes (RAG, search) come from outside. (Module 17)'}
+    ];
+    var answered=0, correct=0, score=document.getElementById('qScore');
+    function upd(){score.textContent='Score: '+correct+' / '+answered+' answered'+(answered===QS.length?(' — '+(correct>=8?'you really know this now. 🎉':'worth a skim back through the modules in the answers.')):'');}
+    QS.forEach(function(item,qi){
+      var card=document.createElement('div'); card.className='qcard';
+      card.innerHTML='<div class="qq"><span class="qn">Q'+(qi+1)+'.</span>'+item.q+'</div>';
+      var box=document.createElement('div'); box.className='qopts';
+      var why=document.createElement('div'); why.className='qwhy';
+      item.o.forEach(function(opt,oi){
+        var b=document.createElement('button'); b.className='qopt'; b.textContent=opt;
+        b.onclick=function(){
+          Array.prototype.forEach.call(box.children,function(c,ci){c.disabled=true;if(ci===item.c)c.classList.add('correct');});
+          if(oi!==item.c)b.classList.add('wrong'); else correct++;
+          answered++; why.textContent=item.w; why.classList.add('show'); upd();
+        };
+        box.appendChild(b);
+      });
+      card.appendChild(box); card.appendChild(why); wrap.appendChild(card);
+    });
+    upd();
+  })();
+
+  // init messages
+  document.getElementById('moeMode').click();document.getElementById('moeMode').click();
+})();
+</script>
+</body>
+</html>
